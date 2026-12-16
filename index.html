@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="glass">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>Escrivaninha — documentos no navegador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700;800&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/escrivaninha.css">
+</head>
+<body>
+
+<header>
+  <div class="browser-pill glass-only" aria-hidden="true"><span class="bp-nav">‹&ensp;›</span><span class="bp-addr">⌂&ensp;escrivaninha</span><span class="bp-tools">↻&ensp;＋&ensp;⤢</span></div>
+  <div class="wrap header-in">
+    <a class="brand" href="#topo"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><span>Escrivaninha<small>documentos no navegador</small></span></a>
+    <nav class="main" aria-label="Seções">
+      <a href="#ferramentas">Ferramentas</a>
+      <a href="#formatacao">Formatação</a>
+      <a href="#ocr-info">OCR</a>
+      <a href="#faq">Limites e perguntas</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" aria-label="Tema atual: vidro fosco. Trocar tema" title="Trocar tema: vidro, escuro, noite neon"><span aria-hidden="true">◐</span> <span class="t-full">Vidro</span><span class="t-short">Vidro</span></button>
+    <button class="cta" id="ctaBtn">Abrir documento</button>
+  </div>
+  <div class="ribbon" aria-label="Faixa de ferramentas">
+    <div class="wrap ribbon-in">
+      <div class="ribbon-group" role="group" aria-label="Converter">
+        <button type="button" data-open-tool="md"><span class="ric">MD</span>PDF → Markdown</button>
+        <button type="button" data-open-tool="ocr"><span class="ric">OCR</span>Texto de imagem</button>
+      </div>
+      <div class="ribbon-group" role="group" aria-label="Páginas">
+        <button type="button" data-open-tool="merge"><span class="ric">＋</span>Juntar</button>
+        <button type="button" data-open-tool="split"><span class="ric">✂</span>Dividir</button>
+        <button type="button" data-open-tool="organize"><span class="ric">▦</span>Organizar</button>
+        <button type="button" data-open-tool="compress"><span class="ric">↘</span>Comprimir</button>
+      </div>
+      <div class="ribbon-group" role="group" aria-label="Editar">
+        <button type="button" data-open-tool="edit"><span class="ric">✎</span>Editar PDF</button>
+        <button type="button" data-open-tool="sign"><span class="ric">✍</span>Assinar</button>
+        <button type="button" data-open-tool="compare"><span class="ric">≠</span>Comparar</button>
+      </div>
+      <div class="ribbon-group" role="group" aria-label="Ler e formatar">
+        <button type="button" data-open-tool="reader"><span class="ric">LER</span>Ler livro</button>
+        <button type="button" data-open-tool="format"><span class="ric">¶</span>Formatar</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="side-rail glass-only" aria-label="Atalhos">
+  <a href="#topo" aria-label="Início" title="Início">⌂</a>
+  <a href="#ferramentas" aria-label="Ferramentas" title="Ferramentas">♡</a>
+  <a href="#converterCard" aria-label="Conversor" title="Conversor">⬇</a>
+  <a href="#formatacao" aria-label="Formatação" title="Formatação">¶</a>
+  <a href="#faq" aria-label="Limites e perguntas" title="Limites e perguntas">⚙</a>
+</nav>
+
+<main id="topo">
+  <div class="wrap">
+    <section class="hero">
+      <div class="app-top glass-only">
+        <a class="app-search" href="#ferramentas"><span aria-hidden="true">⌕</span> Buscar ferramentas</a>
+        <nav class="app-pills" aria-label="Categorias">
+          <a class="on" href="#converterCard">Converter</a>
+          <a href="#ferramentas">Ferramentas</a>
+          <a href="#formatacao">Formatação</a>
+          <a href="#ocr-info">OCR</a>
+          <a href="#faq">Mais</a>
+        </nav>
+        <span class="app-user" aria-hidden="true"><span class="app-bell">♡<i></i></span><span class="app-avatar">É</span><span class="app-chev">⌄</span></span>
+      </div>
+      <div class="hero-top">
+        <div class="doc-head">
+          <h1>Converter, editar, ler e formatar — <em>sem sair desta mesa.</em></h1>
+          <p class="lede">A Escrivaninha reúne as ferramentas de documento que você usa no estudo e na pesquisa: PDF vira Markdown conferível lado a lado, imagem vira texto, páginas se juntam e se organizam, livro abre para ler e texto sai formatado no manual certo.</p>
+          <div class="perks">
+            <span>Arquivo fica no seu aparelho</span>
+            <span>Sem conta</span>
+            <span>Original e resultado lado a lado</span>
+          </div>
+          <a class="glass-black-pill glass-only" href="#converterCard">⌄&ensp;Mostrar o conversor</a>
+        </div>
+        <figure class="pixel-scene">
+          <img src="assets/img/pixel-scene.svg" alt="Pixel art de uma escrivaninha à noite, com gatinho preto, livros, computador antigo, telescópio, lanternas e uma janela para a lua e a cidade neon" width="2048" height="1152">
+          <span class="scene-lights" aria-hidden="true"></span>
+          <span class="scene-chip" aria-hidden="true">aberta até tarde</span>
+          <figcaption class="neon-sign" aria-hidden="true">ESCRIVANINHA</figcaption>
+          <div class="glass-stack glass-only">
+            <div class="gs-head">
+              <span class="gs-kicker">✦ Em destaque</span>
+              <strong>Biblioteca</strong>
+              <span class="gs-sub">documentos, leitura e formatação — tudo na mesma mesa</span>
+              <span class="gs-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
+            </div>
+            <a class="gs-book b-green" href="#converterCard"><span class="gs-cover">MD</span><span class="gs-meta"><small>Converter</small><strong>PDF para Markdown</strong><span>original e resultado lado a lado</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
+            <a class="gs-book b-pink" href="#ferramentas"><span class="gs-cover">LER</span><span class="gs-meta"><small>Leitura</small><strong>Ler e-book e documento</strong><span>EPUB, MOBI, DjVu, PAGES e mais</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
+            <a class="gs-book b-cyan" href="#formatacao"><span class="gs-cover">¶</span><span class="gs-meta"><small>Formatação</small><strong>Texto e referências</strong><span>APA 7, ABNT, Vancouver e DOI</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
+            <a class="gs-book b-beige" href="#ocr-info"><span class="gs-cover">OCR</span><span class="gs-meta"><small>Imagem</small><strong>Texto de foto e print</strong><span>escaneado vira texto editável</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
+            <div class="gs-foot"><a class="gs-white" href="#converterCard">▶&ensp;Abrir</a><a class="gs-ghost" href="#ferramentas">⬇&ensp;Ferramentas</a><span class="gs-more" aria-hidden="true">···</span><span class="gs-arrows" aria-hidden="true"><i>‹</i><i>›</i></span></div>
+          </div>
+        </figure>
+      </div>
+
+      <div class="glass-continue glass-only"><h2>Continue daqui</h2><a href="#ferramentas">Ver tudo</a></div>
+
+      <div class="window" id="converterCard">
+        <div class="window-bar">
+          <span class="fname">documento — conversão</span>
+          <div class="tabs" role="tablist" aria-label="Modo de conversão">
+            <button role="tab" id="tabPdf" aria-selected="true">PDF → Markdown</button>
+            <button role="tab" id="tabOcr" aria-selected="false">OCR · texto de imagem</button>
+          </div>
+        </div>
+        <div class="card">
+            <div class="drop" id="drop" role="button" tabindex="0" aria-label="Soltar arquivo ou clicar para escolher">
+              <div class="up" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+              </div>
+              <h2 id="dropTitle">Solte um PDF aqui</h2>
+              <p id="dropSub">ou clique para escolher — seu arquivo fica no seu aparelho</p>
+              <span class="btn primary" id="chooseBtn">Escolher PDF</span>
+            </div>
+            <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
+
+            <div class="options" id="pdfOptions">
+              <span class="opt-label">Opções:</span>
+              <label class="pill"><input type="checkbox" id="optTitles" checked> Títulos automáticos</label>
+              <label class="pill"><input type="checkbox" id="optImages" checked> Imagens separadas</label>
+              <label class="pill"><input type="checkbox" id="optPages" checked> Marcador de página</label>
+            </div>
+
+            <div class="options" id="ocrOptions" hidden>
+              <span class="opt-label">Idioma do texto:</span>
+              <select class="lang" id="ocrLang" aria-label="Idioma do OCR">
+                <option value="por+eng" selected>Português + Inglês</option>
+                <option value="por">Só português</option>
+                <option value="eng">Só inglês</option>
+                <option value="spa">Espanhol</option>
+              </select>
+              <span class="opt-label">Leitura:</span>
+              <select class="lang" id="ocrPsm" aria-label="Tipo de página do OCR">
+                <option value="3" selected>Automática (artigo, livro)</option>
+                <option value="4">Uma coluna só</option>
+                <option value="11">Print / texto espalhado</option>
+              </select>
+              <span class="opt-label">Saída:</span>
+              <label class="pill"><input type="radio" name="ocrFmt" value="md" checked> .md</label>
+              <label class="pill"><input type="radio" name="ocrFmt" value="txt"> .txt</label>
+              <label class="pill" title="Lê de dois jeitos (normal e com nitidez forte; um terceiro se a imagem estiver torta) e fica com a leitura mais confiável. Demora mais, acerta mais em foto e print."><input type="checkbox" id="ocrReforco" checked> Leitura reforçada</label>
+            </div>
+
+            <p class="card-foot" id="cardFoot">PDF · sem cadastro · roda no navegador</p>
+        </div>
+      </div>
+      <p class="sample-row">Sem arquivo à mão? <button id="sampleBtn" type="button">Veja um exemplo lado a lado</button></p>
+
+      <!-- workspace -->
+      <div class="workspace" id="workspace">
+        <div class="ws-bar">
+          <div class="ws-file">
+            <div class="name" id="wsName">—</div>
+            <div class="stats" id="wsStats"></div>
+          </div>
+          <div class="ws-actions">
+            <button class="btn" id="copyBtn">Copiar</button>
+            <button class="btn primary" id="downloadBtn">Baixar .md</button>
+            <button class="btn dark" id="zipBtn" hidden>Baixar .zip com imagens</button>
+            <button class="btn" id="againBtn">Converter outro</button>
+          </div>
+        </div>
+        <div class="progress" id="progress"><i id="progressBar"></i></div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="banner" id="scanBanner">
+          <p><strong>Este PDF parece escaneado</strong> — quase não há texto selecionável nele. O OCR lê as páginas como imagem e extrai o texto.</p>
+          <button class="btn primary" id="toOcrBtn">Converter com OCR</button>
+        </div>
+
+        <div class="split">
+          <div class="pane">
+            <div class="pane-head"><span class="dot"></span> Original</div>
+            <div class="original-scroll" id="originalPane"></div>
+          </div>
+          <div class="pane out">
+            <div class="pane-head"><span class="dot"></span> <span id="outLabel">MARKDOWN</span>
+              <span class="view-toggle">
+                <button id="viewCode" aria-pressed="true">Texto</button>
+                <button id="viewPreview" aria-pressed="false">Prévia</button>
+              </span>
+            </div>
+            <textarea id="output" spellcheck="false" aria-label="Resultado convertido, editável" placeholder="O resultado aparece aqui…"></textarea>
+            <div class="preview" id="preview"></div>
+          </div>
+        </div>
+
+        <div class="images-strip" id="imagesStrip">
+          <h3 id="imagesTitle">Imagens extraídas</h3>
+          <p>Elas vão separadas do texto: no .zip, ficam numa pasta <span class="mono">images/</span> e o Markdown aponta para elas. Assim o .md continua leve para mandar para uma IA — ela só abre a imagem se precisar.</p>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="ferramentas">
+      <div class="sec-head">
+        <h2>Caixa de ferramentas</h2>
+        <p>PDF e DOCX (Word atual; .doc antigo precisa ser salvo como .docx antes), mais o leitor de e-books e documentos. Tudo roda no seu navegador — nenhum arquivo é enviado para servidor, exceto o código DOI quando você pede uma referência por ele.</p>
+      </div>
+      <div class="tool-search">
+        <input type="search" id="toolSearch" placeholder="Buscar ferramenta — ex.: juntar, assinar, epub, referência…" aria-label="Buscar ferramenta">
+        <span id="toolSearchCount"></span>
+      </div>
+      <div id="toolGrid"></div>
+      <p class="check-note"><strong>Conferido com arquivos de teste:</strong> conversão e OCR em artigo e foto de tela; juntar, dividir, comprimir, organizar, editar, assinar e comparar em PDF/DOCX; formatação nos manuais com referência por DOI; e o leitor abrindo EPUB, MOBI, AZW3, DjVu (livro de 71 páginas, livro colorido de 62 e página gigante, com imagem e texto decodificados), FB2, TXT, RTF, ODT, PAGES novo pelo conteúdo interno (também sem prévia, com Index.zip e em pasta), HTML, CSV, XML, LST e quadrinhos. Livro com DRM (EPUB de loja/LCP, MOBI/AZW3 da Amazon, KFX) e PAGES com senha são detectados e explicados — DRM não é removido aqui. Mesmo assim, confira o primeiro resultado no seu arquivo de verdade antes de enviar para alguém.</p>
+
+      <div class="tool-panel" id="toolPanel">
+        <h3 id="toolTitle"></h3>
+        <p class="desc" id="toolDesc"></p>
+        <div class="tool-drop" id="toolDrop" role="button" tabindex="0">
+          <strong id="toolDropTitle">Solte os arquivos aqui</strong>
+          <span id="toolDropSub">ou clique para escolher</span>
+        </div>
+        <input type="file" id="toolInput" hidden>
+        <ul class="file-list" id="toolFiles"></ul>
+        <div id="orgArea"></div>
+        <div class="tool-opts" id="toolOpts"></div>
+        <div class="tool-actions">
+          <button class="btn primary" id="toolRun">Executar</button>
+          <button class="btn" id="toolClear">Limpar</button>
+        </div>
+        <div class="progress" id="toolProgress"><i id="toolProgressBar"></i></div>
+        <p class="tool-status" id="toolStatus" role="status" aria-live="polite"></p>
+        <div class="result-list" id="toolResults"></div>
+      </div>
+    </section>
+
+    
+    <section class="block" id="formatacao">
+      <div class="sec-head">
+        <h2>Formatar texto e referências</h2>
+        <p>Cole o texto, escolha o <strong>tipo de texto</strong> e o <strong>manual de formatação</strong>, ajuste a página e as referências, confira na folha ao lado e exporte em DOCX, PDF, Markdown ou HTML. Sem revista-alvo, o padrão é <strong>APA 7</strong>; para revista específica, escolha “Revista / manual próprio” e confira as normas nas instruções oficiais dela — esta página não substitui a fonte oficial.</p>
+      </div>
+
+      <div class="card fmt-card">
+        <div class="fmt-grid">
+          <div class="fmt-controls">
+            <div class="tool-opts" style="margin-top:0">
+              <label>Tipo de texto
+                <select id="fmtType">
+                  <option value="artigo" selected>Artigo científico</option>
+                  <option value="tcc">TCC / monografia</option>
+                  <option value="dissertacao">Dissertação / tese</option>
+                  <option value="relatorio">Relatório</option>
+                  <option value="ensaio">Ensaio / texto de disciplina</option>
+                  <option value="resumo">Resumo expandido</option>
+                </select></label>
+              <label>Manual de formatação
+                <select id="fmtManual">
+                  <option value="apa7" selected>APA 7 (padrão)</option>
+                  <option value="abnt">ABNT (NBR 14724 / 6023)</option>
+                  <option value="vancouver">Vancouver</option>
+                  <option value="chicago">Chicago autor-data</option>
+                  <option value="mla">MLA 9</option>
+                  <option value="revista">Revista / manual próprio — conferir normas oficiais</option>
+                </select></label>
+            </div>
+            <div id="fmtJournalBox" hidden>
+              <div class="tool-opts">
+                <label>Nome da revista / manual<input type="text" id="fmtJournalName" placeholder="Ex.: nome da revista-alvo"></label>
+                <label>Link das instruções oficiais<input type="text" id="fmtJournalLink" placeholder="Cole o link das normas para conferir"></label>
+                <label>Estilo de referência mais próximo
+                  <select id="fmtJournalBase">
+                    <option value="apa7">APA 7</option>
+                    <option value="abnt">ABNT</option>
+                    <option value="vancouver">Vancouver</option>
+                    <option value="chicago">Chicago autor-data</option>
+                    <option value="mla">MLA 9</option>
+                  </select></label>
+              </div>
+              <p class="tool-status">Confira fonte, margens, espaçamento, limite de palavras e estilo de referência nas instruções oficiais da revista e ajuste os campos de página abaixo. O que você ajustar aqui é o que sai na exportação.</p>
+            </div>
+
+            <h3 class="fmt-h">Página</h3>
+            <div class="tool-opts">
+              <label>Fonte
+                <select id="fmtFont">
+                  <option value="Times New Roman">Times New Roman</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Calibri">Calibri</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Courier New">Courier New</option>
+                </select></label>
+              <label>Tamanho
+                <select id="fmtSize"><option>10</option><option>11</option><option selected>12</option><option>13</option></select></label>
+              <label>Espaçamento
+                <select id="fmtSpacing">
+                  <option value="1">Simples</option>
+                  <option value="1.15">1,15</option>
+                  <option value="1.5">1,5</option>
+                  <option value="2">Duplo</option>
+                </select></label>
+              <label>Margens
+                <select id="fmtMargins">
+                  <option value="apa">2,54 cm em tudo (APA/Chicago/MLA)</option>
+                  <option value="abnt">Sup./esq. 3 cm · inf./dir. 2 cm (ABNT)</option>
+                  <option value="estreita">Estreitas · 1,9 cm</option>
+                  <option value="larga">Largas · 3,2 cm</option>
+                </select></label>
+              <label>Alinhamento
+                <select id="fmtAlign">
+                  <option value="left">À esquerda</option>
+                  <option value="justify">Justificado</option>
+                </select></label>
+              <label>Número de página
+                <select id="fmtPageNum">
+                  <option value="top-right">Canto superior direito</option>
+                  <option value="bottom-center">Rodapé, centro</option>
+                  <option value="bottom-right">Rodapé, direita</option>
+                  <option value="none">Sem número</option>
+                </select></label>
+              <label class="pill"><input type="checkbox" id="fmtIndent" checked> Recuo de primeira linha</label>
+              <label class="pill"><input type="checkbox" id="fmtNumberHeadings"> Numerar títulos (1, 1.1…)</label>
+            </div>
+
+            <h3 class="fmt-h">Texto</h3>
+            <div class="fmt-fields">
+              <label>Título<input type="text" id="fmtTitle" placeholder="Título do trabalho"></label>
+              <label>Autores (um por linha)<textarea id="fmtAuthors" rows="2" placeholder="Nome Sobrenome"></textarea></label>
+              <label>Instituição / curso / disciplina<input type="text" id="fmtInstitution" placeholder="Universidade, programa, disciplina…"></label>
+              <label>Resumo / abstract<textarea id="fmtAbstract" rows="4" placeholder="Cole o resumo aqui (opcional)"></textarea></label>
+              <label>Palavras-chave (separadas por vírgula)<input type="text" id="fmtKeywords" placeholder="cibercondria, autoeficácia, …"></label>
+              <label>Corpo do texto
+                <textarea id="fmtBody" rows="12" placeholder="Cole o texto aqui. Use # para título de seção, ## para subtítulo, **negrito**, *itálico*, - para lista e &gt; para citação longa. Parágrafo novo = linha em branco."></textarea></label>
+            </div>
+            <p class="sample-row" style="text-align:left">Sem texto à mão? <button id="fmtSample" type="button">Preencher com um exemplo</button></p>
+
+            <h3 class="fmt-h">Referências</h3>
+            <div class="fmt-fields">
+              <label>Referência direta pelo DOI (busca autor, ano, título e revista nos metadados)
+                <span style="display:flex;gap:8px;flex-wrap:wrap">
+                  <input type="text" id="doiInput" placeholder="10.1037/0003-066X.59.1.29 ou https://doi.org/…" style="flex:1;min-width:220px">
+                  <button class="btn primary" id="doiAdd" type="button">Buscar e formatar</button>
+                </span></label>
+              <label>Ou cole vários DOIs / referências .bib / .ris
+                <textarea id="doiPaste" rows="3" placeholder="Cole um DOI por linha, ou o conteúdo de um arquivo .bib/.ris exportado do Zotero, Mendeley etc."></textarea></label>
+            </div>
+            <div class="tool-actions" style="margin-top:10px">
+              <button class="btn" id="doiPasteAdd" type="button">Formatar o que colei</button>
+              <button class="btn" id="refFileBtn" type="button">Enviar arquivo com DOIs/referências…</button>
+              <input type="file" id="refFileInput" accept=".txt,.md,.markdown,.bib,.ris,.csv,.pdf,.docx" multiple hidden>
+            </div>
+            <p class="tool-status">A busca consulta o Crossref (e o DataCite, se precisar) e a fonte fica indicada em cada referência. Se não der para buscar — sem internet, DOI errado ou fora dessas bases — a referência entra marcada <strong>não verificada</strong>, na lista e na exportação, para você completar e conferir. Arquivo aceito: .txt, .md, .bib, .ris, .csv, PDF e DOCX com DOIs dentro.</p>
+            <div class="fmt-fields">
+              <label>Referências coladas (uma por parágrafo — a página ordena e ajusta ao manual)
+                <textarea id="fmtRefsRaw" rows="5" placeholder="Silva, J. A. (2020). Título do artigo. Revista Exemplo, 10(2), 100–120. https://doi.org/10.0000/exemplo"></textarea></label>
+            </div>
+            <details class="faq" style="margin-top:12px">
+              <summary>Adicionar referência pelos campos (formata certinho em cada manual)</summary>
+              <div class="tool-opts">
+                <label>Tipo
+                  <select id="refType">
+                    <option value="article">Artigo de revista</option>
+                    <option value="book">Livro</option>
+                    <option value="chapter">Capítulo de livro</option>
+                    <option value="web">Site / página web</option>
+                  </select></label>
+                <label>Autores (Sobrenome, Iniciais; separados por ;)<input type="text" id="refAuthors" placeholder="Silva, J. A.; Mascarenhas, E. S."></label>
+                <label>Ano<input type="text" id="refYear" placeholder="2026" style="width:90px"></label>
+                <label>Título do artigo/capítulo/livro<input type="text" id="refTitle"></label>
+                <label>Revista / livro / site<input type="text" id="refSource"></label>
+                <label>Organizadores do livro (capítulo)<input type="text" id="refEditors" placeholder="Souza, M. (Org.)"></label>
+                <label>Editora (livro/capítulo)<input type="text" id="refPublisher"></label>
+                <label>Volume<input type="text" id="refVolume" style="width:80px"></label>
+                <label>Número<input type="text" id="refIssue" style="width:80px"></label>
+                <label>Páginas<input type="text" id="refPages" placeholder="100–120" style="width:110px"></label>
+                <label>DOI ou URL<input type="text" id="refDoi" placeholder="10.0000/exemplo ou https://…"></label>
+              </div>
+              <div class="tool-actions">
+                <button class="btn primary" id="refAdd" type="button">Adicionar referência</button>
+              </div>
+              <ul class="file-list" id="refList"></ul>
+            </details>
+
+            <h3 class="fmt-h">Exportar</h3>
+            <div class="tool-actions">
+              <button class="btn primary" id="fmtDocx" type="button">Baixar DOCX formatado</button>
+              <button class="btn dark" id="fmtPdf" type="button">Baixar PDF</button>
+              <button class="btn" id="fmtMd" type="button">Baixar Markdown</button>
+              <button class="btn" id="fmtHtml" type="button">Baixar HTML</button>
+              <button class="btn" id="fmtCopy" type="button">Copiar texto</button>
+            </div>
+            <p class="tool-status" id="fmtStatus" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="fmt-preview-col">
+            <p class="mini-label">Prévia da página (A4)</p>
+            <div class="fmt-sheet" id="fmtPreview" aria-label="Prévia do documento formatado"></div>
+            <p class="tool-status" id="fmtStats"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="como-funciona">
+      <div class="sec-head">
+        <h2>Como a conversão trabalha</h2>
+        <p>O original fica aberto ao lado do resultado, como duas folhas na mesa: dá para conferir, corrigir e só então baixar.</p>
+      </div>
+      <div class="flow">
+        <div class="step"><span class="num">1</span><h3>Solte o arquivo</h3><p>PDF na aba de conversão, ou PDF/JPG/PNG na aba OCR. Nada sai do seu aparelho.</p></div>
+        <div class="step"><span class="num">2</span><h3>Confira lado a lado</h3><p>Títulos pelo tamanho da fonte, parágrafos juntados, colunas na ordem certa, marcador por página e imagens em arquivos separados. O texto é editável antes de baixar.</p></div>
+        <div class="step"><span class="num">3</span><h3>Copie ou baixe</h3><p>Cole o Markdown onde for usar, ou baixe o .md — com imagens, o .zip leva a pasta junto.</p></div>
+      </div>
+    </section>
+
+    <section class="block" id="ocr-info">
+      <div class="sec-head">
+        <h2>OCR: escaneado, foto e print</h2>
+        <p>Na aba OCR, PDF escaneado, JPG e PNG viram texto pronto para copiar ou baixar em .md ou .txt. O reconhecimento roda no navegador; na primeira vez, ele baixa o modelo do idioma.</p>
+      </div>
+      <div class="spec">
+        <div>
+          <p class="sub" style="margin-bottom:14px">Cada página é lida em alta resolução (cerca de 300 DPI) e tratada antes do reconhecimento, para artigo de duas colunas sair na ordem certa, com os parágrafos juntados. Com a <strong>leitura reforçada</strong> ligada (o padrão), foto e print são lidos de dois jeitos — normal e com nitidez forte, endireitando se estiver torto — e a página fica com a leitura mais confiável, descartando fragmento de ícone e consertando link quebrado. Demora mais; desligue se quiser velocidade.</p>
+          <p class="sub">Print direto da tela lê muito melhor que foto da tela — e recortar só a parte do texto ajuda mais que qualquer tratamento. Confira sempre o resultado: OCR erra acento, número e palavra parecida.</p>
+        </div>
+        <table>
+          <tr><th scope="col">Item</th><th scope="col">Como fica</th></tr>
+          <tr><td>Arquivos</td><td>PDF escaneado, JPG e PNG</td></tr>
+          <tr><td>Idiomas</td><td>Português + inglês (padrão), português, inglês ou espanhol</td></tr>
+          <tr><td>Leitura reforçada</td><td>Dois jeitos de ler foto/print; fica a leitura mais confiável</td></tr>
+          <tr><td>Saída</td><td>Texto editável, .md ou .txt, com a confiança média indicada</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="block" id="para-quem">
+      <div class="sec-head">
+        <h2>Para a rotina de estudo e pesquisa</h2>
+      </div>
+      <div class="spec">
+        <table>
+          <tr><th scope="col">Situação</th><th scope="col">O que resolve aqui</th></tr>
+          <tr><td>Artigo para mandar para uma IA</td><td>Markdown leve, com imagens separadas e marcador de página para conferir citação.</td></tr>
+          <tr><td>Capítulo, slide e apostila</td><td>Texto editável e buscável para resumir, marcar e revisar.</td></tr>
+          <tr><td>Documento sensível</td><td>Conversão, edição e leitura no aparelho, sem upload e sem conta.</td></tr>
+          <tr><td>Texto para entregar</td><td>Formatação por manual, referência pelo DOI e exportação em DOCX/PDF.</td></tr>
+        </table>
+        <p class="sub">A ideia é a de uma escrivaninha: cada ferramenta no seu lugar, o documento aberto na frente e nada indo para a nuvem sem você pedir.</p>
+      </div>
+    </section>
+
+    <section class="block" id="faq">
+      <div class="sec-head">
+        <h2>Limites e perguntas</h2>
+        <p>O que cada ferramenta faz, o que ela não faz e onde conferir antes de confiar.</p>
+      </div>
+      <details class="faq"><summary>O arquivo é enviado para algum servidor?</summary>
+        <p>Não. A conversão e o OCR rodam no seu navegador. A única coisa baixada da internet são as bibliotecas da página e, no OCR, o modelo do idioma na primeira utilização. Seu PDF, JPG ou PNG não sai do aparelho.</p></details>
+      <details class="faq"><summary>Funciona com artigo em duas colunas?</summary>
+        <p>Sim: quando a página tem duas colunas, a leitura segue a coluna da esquerda inteira e depois a da direita, com título e resumo de largura total na frente. Mesmo assim, confira trechos críticos no original ao lado.</p></details>
+      <details class="faq"><summary>E tabelas e fórmulas?</summary>
+        <p>Tabelas simples, com colunas bem separadas, viram tabela Markdown. Tabelas complexas e fórmulas podem sair como texto corrido — nesses casos, a imagem da página ou da figura extraída é a referência segura. Confira números sempre no original.</p></details>
+      <details class="faq"><summary>Por que baixar .zip em vez de só .md?</summary>
+        <p>Porque as imagens vão em arquivos separados, numa pasta <span class="mono">images/</span>. O .md fica leve (só texto e links para as imagens) e quem recebe só abre a imagem se precisar dela. Baixando só o .md, os links de imagem apontam para arquivos que não foram junto.</p></details>
+      <details class="faq"><summary>O OCR acerta sempre?</summary>
+        <p>Não. OCR confunde letras parecidas, perde acento e pode trocar números. Foto torta, escura ou borrada piora bastante: fotografe reto, com boa luz e a página inteira no quadro. A leitura reforçada (ligada por padrão) lê foto e print duas vezes, com nitidez forte na segunda, endireita imagem torta e fica com a leitura mais confiável — mas não faz milagre em foto de tela com brilho: print direto da tela, recortado na parte do texto, sai muito melhor. Se o texto saiu embaralhado, confira também o idioma (português + inglês é o padrão); a leitura “Print / texto espalhado” só vale quando a automática mistura a ordem dos blocos. A confiança média aparece junto do resultado: abaixo de 78%, confira palavra por palavra. Revise antes de citar qualquer trecho.</p></details>
+      <details class="faq"><summary>PDF com senha funciona?</summary>
+        <p>Na conversão para Markdown e no OCR, se o PDF pedir senha de abertura, a página pergunta e tenta abrir com ela, sem enviar a senha para lugar nenhum. Nas outras ferramentas (juntar, dividir, rodar etc.), PDF com senha pode não abrir — remova a senha antes.</p></details>
+      <details class="faq"><summary>Comprimir sempre diminui o arquivo?</summary>
+        <p>Não. A compressão leve só reorganiza a estrutura interna e pode reduzir pouco ou nada num PDF já otimizado. A compressão forte transforma cada página em imagem e costuma reduzir muito em PDF escaneado, mas o texto deixa de ser selecionável — e, em PDF que já é texto leve, ela pode até aumentar o arquivo. A página mostra o antes e o depois para você decidir.</p></details>
+      <details class="faq"><summary>As ferramentas enviam meu arquivo para algum servidor?</summary>
+        <p>Não. Juntar, dividir, comprimir, rodar, organizar, editar, assinar, comparar e formatar rodam no seu navegador. A única exceção é a referência pelo DOI: o código DOI (só ele) é consultado no Crossref/DataCite para buscar autor, título e revista. Arquivos muito grandes dependem da memória do aparelho e podem ficar lentos no celular.</p></details>
+      <details class="faq"><summary>Editar texto dentro do PDF apaga o texto antigo de verdade?</summary>
+        <p>Não apaga: cobre e escreve por cima. Na ferramenta <strong>Editar PDF</strong>, você clica num trecho, altera, e o arquivo salvo cobre o trecho antigo de branco e escreve o novo em fonte padrão parecida — a fonte embutida original não é reutilizada, e o texto antigo pode continuar dentro do arquivo (dá para recuperar copiando). O mesmo vale para imagem trocada ou apagada: fica coberta. Para documento que vai para fora, confira o resultado e não use isso para esconder dado sensível. PDF escaneado não tem texto clicável: passe pelo OCR antes, ou escreva por cima no modo Escrever/Desenhar. Links, esses sim, entram de verdade: a área clicável abre o endereço no leitor de PDF, e link existente pode ser editado ou apagado.</p></details>
+      <details class="faq"><summary>Assinar aqui vale como assinatura digital?</summary>
+        <p>É assinatura visual: a imagem da sua assinatura sobre a página, como assinar no papel e escanear. Não é certificado digital ICP-Brasil, não trava o documento contra edição e pode não ser aceita onde exigem assinatura eletrônica qualificada (gov.br, certificado A1/A3). Para contrato do dia a dia, costuma servir; para órgão público, confira a exigência antes.</p></details>
+      <details class="faq"><summary>Por que DOCX não divide/remove “página” igual ao PDF?</summary>
+        <p>Porque DOCX não guarda página fixa: quem pagina é o Word, conforme fonte, margem e impressora. Aqui, “página” de DOCX é o trecho entre quebras de página do próprio documento. Sem quebra de página, divida por títulos ou em partes iguais, e remova por parágrafos. Número de página em DOCX entra como campo automático no rodapé/cabeçalho, igual ao que o Word faz.</p></details>
+      <details class="faq"><summary>Formatação: APA 7 é sempre o padrão? E revista específica?</summary>
+        <p>Sem revista-alvo nem outro formato pedido, sim: APA 7 é o padrão. Citando uma revista, confira as instruções oficiais dela (fonte, margens, espaçamento, limite de palavras e estilo de referência mudam de revista para revista) e ajuste em “Revista / manual próprio” — esta página não inventa norma de revista sem conferir a fonte. Referência pelo DOI busca os metadados no Crossref/DataCite e indica a fonte em cada uma; quando não dá para buscar, ela entra marcada como não verificada. Metadado de editora também erra: confira autor, ano e título antes de enviar.</p></details>
+      <details class="faq"><summary>O leitor abre qualquer e-book? E livro com DRM?</summary>
+        <p>Abre EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML/HTM, CSV, XML, LST e quadrinhos CBZ, CBR, CBT e CB7, tudo no navegador. Livro com DRM (comprado na Amazon, por exemplo) não abre — e isso não tem conserto dentro da ferramenta: DRM é justamente a trava que impede ler fora do aplicativo da loja, e removê-la não é algo que esta página faça. O leitor detecta o DRM e avisa; a saída é ler no aplicativo da loja ou baixar a cópia sem DRM quando a loja/editora oferece essa opção na biblioteca. No DjVu, a imagem de cada página e o texto comprimido são decodificados no navegador (motor baixado na primeira vez); no PAGES novo, o texto é lido do conteúdo interno do arquivo, mesmo sem prévia gravada. KFX, o formato atual do Kindle, também é detectado e explicado. Limites que continuam: MOBI/AZW3 com compressão Huff/CDIC, DjVu indireto (páginas em arquivos separados), PAGES com senha e o visual da editora no EPUB simplificado para leitura. A lista completa por formato fica na própria ferramenta, em “Limites de cada formato neste leitor”.</p></details>
+
+    </section>
+  </div>
+</main>
+
+<div class="pixel-footer-strip" aria-hidden="true"><span>boa noite, bons documentos</span></div>
+<nav class="bottom-nav glass-only" aria-label="Atalhos">
+  <a href="#topo" aria-label="Início">⌂</a>
+  <a href="#ferramentas" aria-label="Ferramentas">▦</a>
+  <a class="bn-center" href="#converterCard" aria-label="Conversor">⬇</a>
+  <a href="#formatacao" aria-label="Formatação">¶</a>
+  <a href="#faq" aria-label="Limites e perguntas">⚙</a>
+</nav>
+<footer>
+  <div class="wrap">
+    <span><strong>Escrivaninha</strong> — converter, editar, ler e formatar documentos no navegador, sem upload.</span>
+    <span>Confira sempre o resultado no documento original antes de enviar.</span>
+  </div>
+</footer>
+
+<div class="modal-back" id="pwdBack" role="dialog" aria-modal="true" aria-labelledby="pwdTitle">
+  <div class="modal">
+    <h3 id="pwdTitle">PDF protegido por senha</h3>
+    <p id="pwdText">Digite a senha de abertura. Ela é usada só aqui, no seu navegador.</p>
+    <input type="password" id="pwdInput" autocomplete="off" placeholder="Senha do PDF">
+    <div class="row">
+      <button class="btn" id="pwdCancel">Cancelar</button>
+      <button class="btn primary" id="pwdOk">Abrir</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="assets/js/escrivaninha.js"></script>
+</body>
+</html>
