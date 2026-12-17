@@ -3536,8 +3536,8 @@ function loadReaderSample(){
         "<p>Selecione uma palavra, como <strong>casa</strong> ou <strong>leitura</strong>, e abra a aba "+
         "Dicionário para consultar o significado. Selecione um trecho maior e guarde um comentário "+
         "ou uma anotação com as suas palavras.</p>"+
-        "<p>No celular, o livro abre em tela cheia. O botão do lápis abre o painel "+
-        "por cima do texto.</p>"},
+        "<p>No celular, o livro abre em tela cheia. O botão do lápis divide a tela "+
+        "entre o texto e o painel.</p>"},
       {title:"Ouvir o capítulo",html:"<h1>Ouvir o capítulo</h1>"+
         "<p>Toque em Ouvir e a voz do aparelho lê este capítulo em voz alta. "+
         "Dá para pausar, continuar, parar, mudar a velocidade e escolher a voz.</p>"+
@@ -3904,7 +3904,32 @@ function readerVoiceChunks(){
   if(cur.trim())chunks.push(cur.trim());
   return chunks;
 }
-function setVoiceStatus(msg){var st=$("voiceStatus");if(st)st.textContent=msg}
+function setVoiceStatus(msg){
+  var st=$("voiceStatus");if(st)st.textContent=msg;
+  var t=$("playerToggle"),v=readerState.voice,on=v.playing&&!v.paused;
+  if(t){t.textContent=on?"❚❚":"▶";t.setAttribute("aria-label",on?"Pausar leitura":"Ouvir")}
+  if(!v.playing)clearSpokenWord();
+}
+/* acende a palavra que está sendo lida, sem mexer no HTML do livro */
+function clearSpokenWord(){if(window.CSS&&CSS.highlights)CSS.highlights.delete("lendo")}
+function markSpokenWord(v,rest){
+  var found=rest.match(/^[^\p{L}\p{N}]*([\p{L}\p{N}]+)/u),content=$("readerContent");
+  if(!found||!content||!window.Highlight||!CSS.highlights)return;
+  var word=found[1],walker=document.createTreeWalker(content,NodeFilter.SHOW_TEXT),node,seen=0,from=v.cursor||0;
+  while((node=walker.nextNode())){
+    var at=node.data.indexOf(word,Math.max(0,from-seen));
+    if(at>=0){
+      var range=document.createRange();range.setStart(node,at);range.setEnd(node,at+word.length);
+      CSS.highlights.set("lendo",new Highlight(range));
+      v.cursor=seen+at+word.length;
+      var box=range.getBoundingClientRect(),view=content.closest(".reader-main").getBoundingClientRect();
+      if(box.bottom>Math.min(view.bottom,innerHeight)-20||box.top<view.top)
+        node.parentElement.scrollIntoView({block:"center"});
+      return;
+    }
+    seen+=node.data.length;
+  }
+}
 function startReaderVoice(){
   if(!("speechSynthesis" in window)){
     setVoiceStatus("Este navegador não oferece leitura em voz alta.");return;
@@ -3936,6 +3961,10 @@ function speakReaderChunk(){
   if(chosen){utter.voice=chosen;utter.lang=chosen.lang}
   else utter.lang="pt-BR";
   utter.rate=rate?parseFloat(rate.value)||1:1;
+  utter.onboundary=function(e){
+    if(e.name&&e.name!=="word")return;
+    markSpokenWord(v,v.chunks[v.pos].slice(e.charIndex));
+  };
   utter.onend=function(){
     if(!readerState.voice.playing)return;
     readerState.voice.pos++;
@@ -6520,7 +6549,7 @@ $("sampleBtn").addEventListener("click",function(){
 });
 /* ---------- leitura em tela cheia no celular ---------- */
 (function(){
-  var phone=window.matchMedia("(max-width:640px)"),home=null,original=renderReader;
+  var phone=window.matchMedia("(max-width:640px), (max-height:500px) and (pointer:coarse)"),home=null,original=renderReader;
   function exit(){
     var area=$("orgArea");
     if(!home)return;
@@ -6559,7 +6588,29 @@ $("sampleBtn").addEventListener("click",function(){
     bottom.appendChild(button("← Anterior","Capítulo anterior",function(){$("readerPrev").click()}));
     bottom.appendChild($("readerPos"));
     bottom.appendChild(button("Próximo →","Próximo capítulo",function(){$("readerNext").click()}));
+    var player=document.createElement("div");player.className="reading-player";
+    var toggle=button("▶","Ouvir",function(){
+      var v=readerState.voice;
+      if(v.playing&&!v.paused)pauseReaderVoice();else startReaderVoice();
+    });
+    toggle.id="playerToggle";toggle.className="btn primary";
+    player.appendChild(toggle);
+    player.appendChild(button("■","Parar leitura",function(){stopReaderVoice("Leitura em voz alta parada.")}));
+    player.appendChild($("voiceRate"));
+    player.appendChild($("voicePick"));
+    area.appendChild(player);
     area.appendChild(bottom);
+    /* divisória arrastável da tela dividida */
+    var shell=$("readerShell"),grip=document.createElement("div");
+    grip.className="reading-grip";grip.setAttribute("role","separator");grip.setAttribute("aria-label","Arraste para mudar o tamanho das metades");
+    shell.insertBefore(grip,$("readerSide"));
+    grip.onpointerdown=function(e){grip.setPointerCapture(e.pointerId)};
+    grip.onpointermove=function(e){
+      if(!grip.hasPointerCapture(e.pointerId))return;
+      var r=shell.getBoundingClientRect(),wide=window.matchMedia("(orientation:landscape)").matches;
+      var part=wide?(r.right-e.clientX)/r.width:(r.bottom-e.clientY)/r.height;
+      shell.style.setProperty("--split",Math.round(Math.min(.75,Math.max(.25,part))*100)+"%");
+    };
   };
 })();
 

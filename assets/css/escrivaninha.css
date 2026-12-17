@@ -1378,3 +1378,25 @@ body.is-reading > *:not(#orgArea):not(script):not(.modal-back){display:none!impo
   border-radius:0;box-shadow:none;padding:18px 20px 32px;line-height:1.7;overflow:visible}
 .reader-content h1,.reader-content h2,.reader-content h3{color:var(--ink)!important;text-shadow:none}
 .reading-full .reader-content>:first-child{margin-top:0}
+/* tela dividida: texto numa metade, painel na outra */
+.reading-grip{display:none}
+#orgArea.reading-full .reader-shell.focus.side-open{display:flex;flex-direction:column;overflow:hidden}
+#orgArea.reading-full .side-open .reader-main{flex:1;min-width:0;min-height:0;overflow:auto}
+#orgArea.reading-full .side-open .reading-grip{display:flex;flex:0 0 24px;align-items:center;justify-content:center;
+  touch-action:none;cursor:row-resize;background:var(--surface2,#eef1f6);border-block:1px solid var(--line)}
+.reading-grip::after{content:"";width:44px;height:5px;border-radius:9px;background:#8a97a6}
+#orgArea.reading-full .reader-shell.focus.side-open .reader-side{position:static;display:block;width:auto;
+  flex:0 0 var(--split,50%);max-height:none;min-height:0;overflow:auto;border-radius:0;box-shadow:none}
+@media(orientation:landscape){
+  #orgArea.reading-full .reader-shell.focus.side-open{flex-direction:row}
+  #orgArea.reading-full .side-open .reading-grip{cursor:col-resize;border-block:0;border-inline:1px solid var(--line)}
+  #orgArea.reading-full .reading-grip::after{width:5px;height:44px}
+}
+#orgArea.reading-full .reader-shell.focus.side-open{align-items:stretch}
+/* barra de voz no leitor do celular */
+::highlight(lendo){background:#ffd76a;color:#17202a}
+.reading-player{display:flex;align-items:center;gap:8px;padding:8px 10px;flex:0 0 auto;background:var(--surface);border-top:1px solid var(--line)}
+.reading-player .btn{min-height:44px;min-width:44px;padding:0 12px}
+.reading-player select{min-height:44px;border:1px solid var(--line2);border-radius:99px;padding:0 10px;background:var(--surface);color:var(--ink);font:inherit}
+.reading-player #voicePick{flex:1;min-width:0}
+.reading-full.reading-opts .voice-bar>:not(.pill){display:none}
