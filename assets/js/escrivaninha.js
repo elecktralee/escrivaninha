@@ -1501,7 +1501,7 @@ function addToolFiles(fileList){
     if(id==="merge"||id==="split"||id==="compress"||id==="removepages"||id==="pagenum"||id==="sign")
       return isPdfFile(f)||isDocxFile(f);
     if(id==="reader")
-      return /\.(pdf|epub|mobi|azw3|azw|kfx|azw8|prc|djvu|djv|fb2|txt|rtf|odt|pages|html|htm|csv|xml|lst|cbz|cbr|cbt|cb7)$/i.test(f.name);
+      return /\.(docx|doc|pdf|epub|mobi|azw3|azw|kfx|azw8|prc|djvu|djv|fb2|txt|rtf|odt|pages|html|htm|csv|xml|lst|cbz|cbr|cbt|cb7)$/i.test(f.name);
     return isPdfFile(f);
   }
   var valid=incoming.filter(accepted);
@@ -7118,5 +7118,114 @@ $("sampleBtn").addEventListener("click",function(){
     }).catch(function(err){setStatus("Não consegui gerar o PDF: "+((err&&err.message)||err),true)})
       .then(function(){state.busy=false;btn.disabled=false;setProgress(null)});
   };
+})();
+
+/* ---------- Word no leitor: .docx e .doc ---------- */
+(function(){
+  function para(text,level){
+    if(!text.trim())return "";
+    return level?"<h"+level+">"+esc(text)+"</h"+level+">":"<p>"+esc(text)+"</p>";
+  }
+  function book(file,format,sections,note){
+    var chapters=sections.filter(function(s){return s.html}).map(function(s,i){return {title:s.title||"Parte "+(i+1),html:s.html}});
+    if(!chapters.length)throw new Error("Não encontrei texto neste arquivo.");
+    return {title:baseName(file.name),author:"",format:format,kind:"chapters",chapters:chapters,note:note};
+  }
+  function parseDocx(file,bytes){
+    return docxLoad(bytes).then(function(zip){
+      return zip.file("word/document.xml").async("string");
+    }).then(function(xml){
+      var doc=new DOMParser().parseFromString(xml,"application/xml"),sections=[{title:"",html:""}];
+      docxChildren(doc).forEach(function(n){
+        var sec=sections[sections.length-1];
+        if(n.localName==="tbl"){
+          sec.html+="<table>"+wEls(n,"tr").map(function(tr){
+            return "<tr>"+wEls(tr,"tc").map(function(tc){return "<td>"+esc(wEls(tc,"p").map(docxNodeText).join(" "))+"</td>"}).join("")+"</tr>";
+          }).join("")+"</table>";
+          return;
+        }
+        var text=docxNodeText(n),m=String(docxParaStyle(n)||"").match(/^(?:heading|t[ií]tulo|ttulo)\s*([1-6])?/i);
+        if(!text.trim())return;
+        if(m&&(+m[1]||1)===1&&sec.html){sec={title:"",html:""};sections.push(sec)}
+        if(m&&!sec.title)sec.title=text.trim().slice(0,80);
+        sec.html+=para(text,m?Math.min((+m[1]||1)+1,4):0);
+      });
+      return book(file,"Word (DOCX) em modo texto",sections,"Só o texto: imagens, notas de rodapé e a paginação do Word não aparecem.");
+    });
+  }
+
+  /* .doc (Word 97–2003): contêiner OLE; o texto é montado pela tabela de trechos */
+  function docText(bytes){
+    var u=new Uint8Array(bytes),d=new DataView(u.buffer,u.byteOffset,u.byteLength);
+    function u16(o){return d.getUint16(o,true)}
+    function u32(o){return d.getUint32(o,true)}
+    if(u32(0)!==0xE011CFD0)throw new Error("Este arquivo não é um .doc do Word que eu consiga ler. Abra no Word e salve como .docx.");
+    var size=1<<u16(30),mini=1<<u16(32),cutoff=u32(56);
+    function at(s){return (s+1)*size}
+    var difat=[],i,s;
+    for(i=0;i<109;i++)difat.push(u32(76+i*4));
+    s=u32(68);
+    for(var k=u32(72);k>0&&s<0xFFFFFFFA;k--){for(i=0;i<size/4-1;i++)difat.push(u32(at(s)+i*4));s=u32(at(s)+size-4)}
+    var fat=[];
+    difat.forEach(function(x){if(x<0xFFFFFFFA)for(var j=0;j<size/4;j++)fat.push(u32(at(x)+j*4))});
+    function chain(start,table,read,unit,len){
+      var out=new Uint8Array(len),pos=0,x=start;
+      while(x<0xFFFFFFFA&&pos<len){var p=read(x).subarray(0,Math.min(unit,len-pos));out.set(p,pos);pos+=p.length;x=table[x]}
+      return out;
+    }
+    function sector(x){return u.subarray(at(x),at(x)+size)}
+    function count(x){var n=0;while(x<0xFFFFFFFA&&n<fat.length){n++;x=fat[x]}return n}
+    var dirStart=u32(48),dir=chain(dirStart,fat,sector,size,count(dirStart)*size),dv=new DataView(dir.buffer),entries={},root;
+    for(i=0;i+128<=dir.length;i+=128){
+      var nl=dv.getUint16(i+64,true),name="";
+      for(var c=0;c<nl/2-1;c++)name+=String.fromCharCode(dv.getUint16(i+c*2,true));
+      var e={start:dv.getUint32(i+116,true),len:dv.getUint32(i+120,true)};
+      if(dir[i+66]===5)root=e;else if(dir[i+66]===2)entries[name]=e;
+    }
+    var ms=root?chain(root.start,fat,sector,size,root.len):null,mfat=[];
+    var mb=chain(u32(60),fat,sector,size,u32(64)*size),mv=new DataView(mb.buffer);
+    for(i=0;i+4<=mb.length;i+=4)mfat.push(mv.getUint32(i,true));
+    function stream(n){
+      var e=entries[n];if(!e)return null;
+      if(e.len>=cutoff)return chain(e.start,fat,sector,size,e.len);
+      return chain(e.start,mfat,function(x){return ms.subarray(x*mini,(x+1)*mini)},mini,e.len);
+    }
+    var wd=stream("WordDocument");
+    if(!wd)throw new Error("Este arquivo não é um documento do Word.");
+    var w=new DataView(wd.buffer,wd.byteOffset,wd.byteLength),flags=w.getUint16(10,true);
+    if(flags&0x100)throw new Error("Este .doc está protegido por senha.");
+    if(w.getUint16(2,true)<101)throw new Error("Este .doc é de uma versão muito antiga do Word. Salve como .docx.");
+    var tb=stream(flags&0x200?"1Table":"0Table"),t=new DataView(tb.buffer,tb.byteOffset,tb.byteLength);
+    var o=w.getUint32(418,true),end=o+w.getUint32(422,true),ccp=w.getUint32(76,true);
+    while(o<end&&tb[o]===1)o+=3+t.getInt16(o+1,true);
+    if(tb[o]!==2)throw new Error("Não consegui ler o texto deste .doc. Salve como .docx.");
+    var lcb=t.getUint32(o+1,true),n=(lcb-4)/12,cps=o+5,pcd=cps+(n+1)*4,text="";
+    var ansi=new TextDecoder("windows-1252"),uni=new TextDecoder("utf-16le");
+    for(i=0;i<n;i++){
+      var a=t.getUint32(cps+i*4,true),b=Math.min(t.getUint32(cps+(i+1)*4,true),ccp);
+      if(b<=a)continue;
+      var fc=t.getUint32(pcd+i*8+2,true);
+      if(fc&0x40000000){var p=(fc&0x3fffffff)/2;text+=ansi.decode(wd.subarray(p,p+b-a))}
+      else text+=uni.decode(wd.subarray(fc,fc+(b-a)*2));
+    }
+    /* campos: fica o resultado, sai o código */
+    var prev;
+    do{prev=text;text=text.replace(/\x13[^\x13\x14\x15]*(?:\x14([^\x13\x14\x15]*))?\x15/g,"$1")}while(text!==prev);
+    return text.replace(/\x07\x07/g,"\r").replace(/\x07/g," | ").replace(/[\x0b\x0c]/g,"\r").replace(/\x1e/g,"-").replace(/[\x00-\x08\x0e-\x1f]/g,"");
+  }
+  function parseDoc(file,bytes){
+    var html=docText(bytes).split("\r").map(function(p){return para(p,0)}).filter(Boolean),sections=[];
+    for(var i=0;i<html.length;i+=40)sections.push({title:"",html:html.slice(i,i+40).join("")});
+    return book(file,"Word antigo (DOC) em modo texto",sections,"Só o texto: títulos, tabelas e imagens perdem a formatação.");
+  }
+
+  var parse0=parseReaderFile;
+  parseReaderFile=function(file,bytes){
+    var ext=readerExt(file.name);
+    if(ext!=="docx"&&ext!=="doc")return parse0(file,bytes);
+    return new Promise(function(ok){ok(ext==="docx"?parseDocx(file,bytes):parseDoc(file,bytes))});
+  };
+  TOOL_CFG.reader.accept=".docx,.doc,"+TOOL_CFG.reader.accept;
+  TOOL_CFG.reader.dropSub="DOCX · DOC · "+TOOL_CFG.reader.dropSub;
 })();
 })();
