@@ -39,8 +39,10 @@ $("themeBtn").addEventListener("click",function(){
 function setMode(mode){
   state.mode=mode;
   $("tabPdf").setAttribute("aria-selected",mode==="pdfmd"?"true":"false");
+  $("tabDocx").setAttribute("aria-selected",mode==="docxmd"?"true":"false");
   $("tabOcr").setAttribute("aria-selected",mode==="ocr"?"true":"false");
   $("pdfOptions").hidden=mode!=="pdfmd";
+  $("docxOptions").hidden=mode!=="docxmd";
   $("ocrOptions").hidden=mode!=="ocr";
   if(mode==="pdfmd"){
     $("dropTitle").textContent="Solte um PDF aqui";
@@ -48,6 +50,12 @@ function setMode(mode){
     $("chooseBtn").textContent="Escolher PDF";
     $("cardFoot").textContent="PDF · sem cadastro · roda no navegador";
     $("fileInput").accept="application/pdf,.pdf";
+  }else if(mode==="docxmd"){
+    $("dropTitle").textContent="Solte um DOCX aqui";
+    $("dropSub").textContent="Word atual (.docx) — títulos, listas, links e tabelas viram Markdown";
+    $("chooseBtn").textContent="Escolher DOCX";
+    $("cardFoot").textContent="DOCX · sem cadastro · roda no navegador · .doc antigo: salve como .docx antes";
+    $("fileInput").accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   }else{
     $("dropTitle").textContent="Solte um PDF, JPG ou PNG";
     $("dropSub").textContent="escaneado, foto ou print — o OCR extrai o texto aqui mesmo";
@@ -57,6 +65,7 @@ function setMode(mode){
   }
 }
 $("tabPdf").addEventListener("click",function(){setMode("pdfmd")});
+$("tabDocx").addEventListener("click",function(){setMode("docxmd")});
 $("tabOcr").addEventListener("click",function(){setMode("ocr")});
 $("ctaBtn").addEventListener("click",function(){
   $("converterCard").scrollIntoView({behavior:"smooth",block:"center"});
@@ -135,7 +144,8 @@ function renderPreview(){
   var md=$("output").value;
   var imgMap={};
   state.images.forEach(function(im){imgMap["images/"+im.name]=im.dataUrl});
-  var lines=md.split("\n"),html="",inList=false,inTable=false;
+  var lines=md.split("\n"),html="",listType=null,inTable=false;
+  function closeList(){if(listType){html+="</"+listType+">";listType=null}}
   function inline(t){
     t=esc(t);
     t=t.replace(/!\[([^\]]*)\]\(([^)]+)\)/g,function(m,alt,src){
@@ -144,15 +154,18 @@ function renderPreview(){
       var safeAlt=alt.replace(/"/g,"&quot;");
       return '<img alt="'+safeAlt+'" src="'+real+'">';
     });
+    t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+|#[^)\s]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     t=t.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
     t=t.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
+    t=t.replace(/~~([^~]+)~~/g,"<s>$1</s>");
     t=t.replace(/`([^`]+)`/g,"<code>$1</code>");
     return t;
   }
   for(var i=0;i<lines.length;i++){
     var line=lines[i];
     var pg=line.match(/^<!--\s*(Página\s+\d+)\s*-->$/);
-    if(pg){if(inList){html+="</ul>";inList=false}if(inTable){html+="</table>";inTable=false}
+    if(pg){closeList();if(inTable){html+="</table>";inTable=false}
       html+='<div class="pgmark">'+esc(pg[1].toUpperCase())+"</div>";continue}
     if(/^\|.*\|$/.test(line.trim())){
       if(/^\|[\s:\-|]+\|$/.test(line.trim()))continue;
@@ -162,16 +175,24 @@ function renderPreview(){
       html+="<tr>"+cells.map(function(c){return "<td>"+inline(c.trim())+"</td>"}).join("")+"</tr>";continue;
     }
     if(inTable){html+="</table>";inTable=false}
-    var h=line.match(/^(#{1,4})\s+(.*)$/);
-    if(h){if(inList){html+="</ul>";inList=false}
+    var h=line.match(/^(#{1,6})\s+(.*)$/);
+    if(h){closeList();
       html+="<h"+h[1].length+">"+inline(h[2])+"</h"+h[1].length+">";continue}
+    var quote=line.match(/^>\s?(.*)$/);
+    if(quote){closeList();html+="<blockquote>"+inline(quote[1])+"</blockquote>";continue}
     var li=line.match(/^\s*[-*]\s+(.*)$/);
-    if(li){if(!inList){html+="<ul>";inList=true}html+="<li>"+inline(li[1])+"</li>";continue}
-    if(inList){html+="</ul>";inList=false}
+    var oli=line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if(li||oli){
+      var wanted=oli?"ol":"ul";
+      if(listType!==wanted){closeList();html+="<"+wanted+">";listType=wanted}
+      html+="<li>"+inline((oli||li)[1])+"</li>";continue;
+    }
+    closeList();
+    if(/^---+$/.test(line.trim())){html+="<hr>";continue}
     if(!line.trim())continue;
     html+="<p>"+inline(line)+"</p>";
   }
-  if(inList)html+="</ul>";
+  closeList();
   if(inTable)html+="</table>";
   $("preview").innerHTML=html||"<p>Nada para mostrar ainda.</p>";
 }
@@ -1044,15 +1065,33 @@ function handleFile(file,keepMode){
   if(state.busy){setStatus("Espere a conversão atual terminar.",true);return}
   var isPdf=/\.pdf$/i.test(file.name)||file.type==="application/pdf";
   var isImg=/\.(jpe?g|png)$/i.test(file.name)||/^image\/(jpeg|png)$/.test(file.type);
+  var isDocx=/\.docx$/i.test(file.name)||
+    file.type==="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  var isOldDoc=/\.doc$/i.test(file.name)||file.type==="application/msword";
+  if(isOldDoc){
+    showWorkspace(file);
+    setStatus("Arquivo .doc antigo não abre aqui. Abra no Word (ou LibreOffice), salve como .docx e solte o .docx de novo.",true);
+    return;
+  }
+  if(!keepMode&&isDocx&&state.mode!=="docxmd"){
+    setMode("docxmd");
+    setStatus("DOCX detectado — mudei para a aba DOCX → Markdown.");
+  }else if(!keepMode&&isPdf&&state.mode==="docxmd"){
+    setMode("pdfmd");
+    setStatus("PDF detectado — mudei para a aba PDF → Markdown.");
+  }else if(!keepMode&&isImg&&state.mode!=="ocr"){
+    setMode("ocr");
+    setStatus("Imagem detectada — mudei para a aba OCR.");
+  }
   if(state.mode==="pdfmd"&&!isPdf){
-    if(isImg){
-      setMode("ocr");
-      setStatus("Imagem detectada — mudei para a aba OCR.");
-    }else{
-      showWorkspace(file);
-      setStatus("Este arquivo não é um PDF. Na aba PDF → Markdown, solte um .pdf; para JPG/PNG, use a aba OCR.",true);
-      return;
-    }
+    showWorkspace(file);
+    setStatus("Este arquivo não é um PDF. Na aba PDF → Markdown, solte um .pdf; DOCX vai na aba DOCX → Markdown e JPG/PNG no OCR.",true);
+    return;
+  }
+  if(state.mode==="docxmd"&&!isDocx){
+    showWorkspace(file);
+    setStatus("Este arquivo não é um DOCX. Solte um .docx (Word atual); .doc antigo precisa ser salvo como .docx antes.",true);
+    return;
   }
   if(state.mode==="ocr"&&!isPdf&&!isImg){
     showWorkspace(file);
@@ -1066,7 +1105,11 @@ function handleFile(file,keepMode){
   setView(false);
   state.busy=true;
   var work;
-  if(isPdf){
+  if(state.mode==="docxmd"){
+    work=file.arrayBuffer().then(function(buf){
+      return convertDocxToMd(file,new Uint8Array(buf));
+    });
+  }else if(isPdf){
     work=file.arrayBuffer().then(function(buf){
       state.pdfBytes=new Uint8Array(buf);
       return state.mode==="ocr"
@@ -1084,7 +1127,6 @@ function handleFile(file,keepMode){
     setStatus(msg,true);
   }).then(function(){state.busy=false});
 }
-
 
 /* ---------- toolbox (iLovePDF-style, all client-side) ---------- */
 /*TOOLS-CORE-START*/
@@ -1213,6 +1255,8 @@ function imagesToPdf(images,opts){
 var TOOLS=[
  {id:"md",cat:"Converter",icon:"MD",color:"#1458a6",title:"PDF para Markdown",
   desc:"Texto limpo e editável, com imagens separadas. Pronto para colar numa IA."},
+ {id:"docxmd",cat:"Converter",icon:"DOC",color:"#2b579a",title:"DOCX para Markdown",
+  desc:"Word atual (.docx) com títulos, negrito/itálico, listas, links, tabelas e notas; perdas declaradas."},
  {id:"ocr",cat:"Converter",icon:"OCR",color:"#8a5a2b",title:"OCR · texto de imagem",
   desc:"Extrai texto de PDF escaneado, JPG e PNG."},
  {id:"merge",cat:"Páginas",icon:"＋",color:"#b3372a",title:"Juntar (merge) PDF e DOCX",
@@ -1246,7 +1290,7 @@ var TOOLS=[
  {id:"imgpdf",cat:"Converter",icon:"PDF",color:"#6b4fa1",title:"JPG/PNG para PDF",
   desc:"Transforme imagens num PDF, uma por página."},
  {id:"reader",cat:"Ler e formatar",icon:"LER",color:"#17505c",title:"Ler e-book e documento",
-  desc:"EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML, CSV, XML, LST e quadrinhos — com painel lateral (informação, comentário, tarefas, dicionário, anotações), modo leitura no celular e voz lendo. DRM/KFX é detectado e explicado."}
+  desc:"PDF, Markdown, DOCX, DOC, CSS, SVG, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML, CSV, XML, LST e quadrinhos — com painel lateral (informação, comentário, tarefas, dicionário, anotações), modo leitura no celular e voz lendo. DRM/KFX é detectado e explicado."}
 ];
 var TOOL_CFG={
  merge:{accept:"application/pdf,.pdf,.docx",multiple:true,runLabel:"Juntar arquivos",
@@ -1285,12 +1329,12 @@ var TOOL_CFG={
  imgpdf:{accept:"image/jpeg,image/png,.jpg,.jpeg,.png",multiple:true,runLabel:"Criar PDF",
    title:"JPG/PNG para PDF",desc:"Solte as imagens na ordem desejada (dá para reordenar com as setas). Cada imagem vira uma página.",
    dropTitle:"Solte JPGs ou PNGs aqui",dropSub:"pode soltar vários de uma vez"},
- reader:{accept:".epub,.mobi,.azw3,.azw,.kfx,.azw8,.prc,.djvu,.djv,.fb2,.txt,.rtf,.odt,.pages,.html,.htm,.csv,.xml,.lst,.cbz,.cbr,.cbt,.cb7",
+ reader:{accept:".pdf,.md,.markdown,.docx,.doc,.css,.svg,.epub,.mobi,.azw3,.azw,.kfx,.azw8,.prc,.djvu,.djv,.fb2,.txt,.rtf,.odt,.pages,.html,.htm,.csv,.xml,.lst,.cbz,.cbr,.cbt,.cb7",
    multiple:false,runLabel:"Baixar texto do livro (.txt)",
    title:"Ler e-book e documento",
    desc:"Solte o arquivo e leia aqui mesmo, com capítulos/páginas, sumário quando o livro traz um, e tamanho de letra ajustável. Nada é enviado para servidor. Cada formato tem limites próprios (DRM, layout fixo, compressões raras) — a lista completa fica em “Limites de cada formato neste leitor”, e o botão abaixo baixa o texto extraído quando o formato tem texto.",
    dropTitle:"Solte o e-book ou documento aqui",
-   dropSub:"EPUB · MOBI · AZW3 · DjVu · FB2 · TXT · RTF · ODT · PAGES · HTML · CSV · XML · LST · CBZ · CBR · CBT · CB7"}
+   dropSub:"PDF · MD · DOCX · DOC · CSS · SVG · EPUB · MOBI · AZW3 · DjVu · FB2 · TXT · RTF · ODT · PAGES · HTML · CSV · XML · LST · CBZ · CBR · CBT · CB7"}
 };
 var toolState={id:null,files:[],org:[],busy:false};
 
@@ -1365,8 +1409,8 @@ function selectTool(id,btn){
     setTimeout(function(){var f=document.querySelector("#tableGrid input");if(f)f.focus({preventScroll:true})},calmT?50:450);
     return;
   }
-  if(id==="md"||id==="ocr"){
-    setMode(id==="md"?"pdfmd":"ocr");
+  if(id==="md"||id==="docxmd"||id==="ocr"){
+    setMode(id==="md"?"pdfmd":id==="docxmd"?"docxmd":"ocr");
     $("toolPanel").classList.remove("show");
     $("converterCard").scrollIntoView({behavior:"smooth",block:"center"});
     return;
@@ -1401,6 +1445,12 @@ function renderToolOpts(id){
       '<span style="color:var(--muted)">para testar painel lateral, dicionário, modo leitura e voz sem arquivo à mão</span></div>'+
       '<details class="reader-limits" style="flex:1 1 100%">'+
       '<summary>Limites de cada formato neste leitor</summary><ul>'+
+      '<li><strong>PDF</strong> — texto extraído página a página; com sumário interno, páginas viram capítulos simples. Painel, anotações e voz usam o texto extraído. PDF com senha pede a senha aqui no navegador. PDF escaneado/sem texto aparece como imagem da página e avisa para usar OCR; layout, colunas, tabelas e fórmulas podem sair simplificados.</li>'+
+      '<li><strong>Markdown (.md)</strong> — títulos viram capítulos, com listas, tabelas, citações, código e notas; HTML cru aparece como texto, sem executar, e imagens externas não são baixadas.</li>'+
+      '<li><strong>DOCX</strong> — estrutura do Word simplificada para leitura, com títulos, listas, tabelas, links, notas e imagens; equações, caixas de texto, comentários e cabeçalho/rodapé são declarados como perda.</li>'+
+      '<li><strong>DOC antigo</strong> — tenta extrair texto legível do binário, sem executar macro; a extração é heurística e pode falhar ou vir incompleta. Se não der confiável, salve como .docx no Word/LibreOffice.</li>'+
+      '<li><strong>CSS</strong> — código legível com destaque simples e resumo de regras/variáveis/mídia; não é aplicado à página e importações externas não são baixadas.</li>'+
+      '<li><strong>SVG</strong> — imagem sanitizada, texto embutido e código original como texto; scripts, eventos, animações e links/imagens externos são removidos.</li>'+
       '<li><strong>EPUB</strong> — capítulos, sumário e imagens; o visual da editora (CSS/fontes) é simplificado para a leitura. EPUB com DRM é detectado e não abre: DRM não é removido aqui — abra no aplicativo da loja ou baixe a cópia sem DRM, se a loja/editora oferecer.</li>'+
       '<li><strong>MOBI / AZW3</strong> — livros sem DRM e sem compressão Huff/CDIC; layout KF8 complexo pode sair simplificado. Livro com DRM da Amazon é detectado e não abre aqui (DRM não é removido): leia no Kindle/app da Amazon ou use uma cópia sem DRM. Livro em <strong>KFX</strong> (formato atual do Kindle, arquivo .kfx/.azw8 ou .azw disfarçado) também é detectado e explicado — ele não abre fora dos aplicativos da Amazon.</li>'+
       '<li><strong>DjVu</strong> — a imagem de cada página (JB2/IW44) e o texto comprimido (TXTz) são decodificados no navegador (motor DjVu.js, baixado na primeira vez — precisa de internet nessa hora); cada página decodifica ao abrir, então livro grande não trava. DjVu indireto (páginas em arquivos separados) não abre: junte num arquivo só antes.</li>'+
@@ -1519,7 +1569,7 @@ function addToolFiles(fileList){
     if(id==="merge"||id==="split"||id==="compress"||id==="removepages"||id==="pagenum"||id==="sign")
       return isPdfFile(f)||isDocxFile(f);
     if(id==="reader")
-      return /\.(epub|mobi|azw3|azw|kfx|azw8|prc|djvu|djv|fb2|txt|rtf|odt|pages|html|htm|csv|xml|lst|cbz|cbr|cbt|cb7)$/i.test(f.name);
+      return /\.(pdf|md|markdown|docx|doc|css|svg|epub|mobi|azw3|azw|kfx|azw8|prc|djvu|djv|fb2|txt|rtf|odt|pages|html|htm|csv|xml|lst|cbz|cbr|cbt|cb7)$/i.test(f.name)||f.type==="application/pdf";
     return isPdfFile(f);
   }
   var valid=incoming.filter(accepted);
@@ -1963,6 +2013,739 @@ function docxExtract(bytes){
       }
     });
     return {paras:paras,text:paras.map(function(p){return p.text}).join("\n")};
+  });
+}
+
+/* ---------- DOCX → Markdown ----------
+   Lê a estrutura interna do .docx (word/document.xml e partes ligadas)
+   no navegador, reaproveitando docxLoad/zipText acima. Não é o layout
+   do Word: é o conteúdo estruturado — títulos, parágrafos, ênfase,
+   listas, links, tabelas, notas e imagens separadas — com as perdas
+   declaradas no painel do original, no status e, se a opção estiver
+   ligada, no fim do Markdown. */
+/*DOCX-MD-START*/
+function docxMdEscape(s){
+  return String(s||"")
+    .replace(/\\/g,"\\\\").replace(/`/g,"\\`").replace(/\*/g,"\\*")
+    .replace(/_/g,"\\_").replace(/\[/g,"\\[").replace(/\]/g,"\\]")
+    .replace(/</g,"\\<").replace(/>/g,"\\>");
+}
+function docxMdWrap(md,html,plain,before,after,tag){
+  if(!md.trim())return {md:md,html:html,plain:plain};
+  var lead=(md.match(/^\s+/)||[""])[0],trail=(md.match(/\s+$/)||[""])[0];
+  var core=md.slice(lead.length,md.length-trail.length);
+  return {
+    md:lead+before+core+after+trail,
+    html:tag?("<"+tag+">"+html+"</"+tag+">"):html,
+    plain:plain
+  };
+}
+function docxMdHeadingLevel(styleName,outline){
+  var name=String(styleName||"").trim();
+  var m=name.match(/^(?:heading|t[ií]tulo|titre|überschrift)\s*([1-9])$/i);
+  if(m)return Math.min(6,parseInt(m[1],10));
+  if(/^(title|t[ií]tulo do documento)$/i.test(name))return 1;
+  if(outline!==null&&outline!==undefined&&outline!==""&&!isNaN(parseInt(outline,10))){
+    var n=parseInt(outline,10);
+    if(n>=0&&n<=5)return n+1;
+  }
+  return 0;
+}
+function docxMdIsQuoteStyle(styleName){
+  return /^(quote|intense quote|cita[cç][aã]o|cita[cç][aã]o intensa|block quote)$/i
+    .test(String(styleName||"").trim());
+}
+/*DOCX-MD-END*/
+
+var A_NS="http://schemas.openxmlformats.org/drawingml/2006/main";
+var WP_NS="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+var M_NS="http://schemas.openxmlformats.org/officeDocument/2006/math";
+var CP_NS="http://schemas.openxmlformats.org/package/2006/metadata/core-properties";
+var DC_NS="http://purl.org/dc/elements/1.1/";
+
+function docxAttr(node,name){
+  if(!node)return "";
+  return node.getAttributeNS(W_NS,name)||node.getAttribute("w:"+name)||
+    node.getAttribute(name)||"";
+}
+function docxChildEls(node){
+  return Array.prototype.slice.call(node.childNodes).filter(function(n){return n.nodeType===1});
+}
+function docxDirectChild(node,tag){
+  var kids=docxChildEls(node);
+  for(var i=0;i<kids.length;i++)if(kids[i].localName===tag)return kids[i];
+  return null;
+}
+function docxDesc(node,ns,tag){
+  return Array.prototype.slice.call(node.getElementsByTagNameNS(ns,tag));
+}
+function docxOnOff(parent,tag){
+  var el=parent?docxDirectChild(parent,tag):null;
+  if(!el)return null;
+  var v=docxAttr(el,"val");
+  if(/^(false|0|off|none)$/i.test(v))return false;
+  return true;
+}
+function docxParseStyles(xml){
+  var map={};
+  if(!xml)return map;
+  var doc=parseXml(xml);
+  docxDesc(doc,W_NS,"style").forEach(function(st){
+    var id=docxAttr(st,"styleId");
+    if(!id)return;
+    var nameEl=docxDirectChild(st,"name");
+    var basedEl=docxDirectChild(st,"basedOn");
+    var pPr=docxDirectChild(st,"pPr"),rPr=docxDirectChild(st,"rPr");
+    var outlineEl=pPr?docxDirectChild(pPr,"outlineLvl"):null;
+    map[id]={
+      id:id,
+      name:nameEl?docxAttr(nameEl,"val"):id,
+      basedOn:basedEl?docxAttr(basedEl,"val"):"",
+      outline:outlineEl?docxAttr(outlineEl,"val"):"",
+      pPr:pPr,rPr:rPr
+    };
+  });
+  return map;
+}
+function docxStyleChain(styles,id){
+  var chain=[],seen={},cur=id;
+  while(cur&&styles[cur]&&!seen[cur]){
+    seen[cur]=true;chain.push(styles[cur]);cur=styles[cur].basedOn;
+  }
+  return chain;
+}
+function docxStyleName(styles,id){
+  var chain=docxStyleChain(styles,id);
+  return chain.length?chain[0].name:(id||"");
+}
+function docxStyleProp(styles,id,part,tag){
+  var chain=docxStyleChain(styles,id);
+  for(var i=0;i<chain.length;i++){
+    var holder=part==="p"?chain[i].pPr:chain[i].rPr;
+    if(holder){
+      var v=docxOnOff(holder,tag);
+      if(v!==null)return v;
+    }
+  }
+  return null;
+}
+function docxParseNumbering(xml){
+  var nums={},abstracts={};
+  if(!xml)return {nums:nums,abstracts:abstracts};
+  var doc=parseXml(xml);
+  docxDesc(doc,W_NS,"abstractNum").forEach(function(ab){
+    var id=docxAttr(ab,"abstractNumId"),levels={};
+    docxChildEls(ab).filter(function(n){return n.localName==="lvl"}).forEach(function(lvl){
+      var ilvl=docxAttr(lvl,"ilvl")||"0";
+      var fmt=docxDirectChild(lvl,"numFmt"),start=docxDirectChild(lvl,"start");
+      levels[ilvl]={
+        format:fmt?docxAttr(fmt,"val"):"bullet",
+        start:start?parseInt(docxAttr(start,"val"),10)||1:1
+      };
+    });
+    abstracts[id]=levels;
+  });
+  docxDesc(doc,W_NS,"num").forEach(function(num){
+    var id=docxAttr(num,"numId"),ab=docxDirectChild(num,"abstractNumId");
+    if(id&&ab)nums[id]=docxAttr(ab,"val");
+  });
+  return {nums:nums,abstracts:abstracts};
+}
+function docxParseRels(xml){
+  var map={};
+  if(!xml)return map;
+  var doc=parseXml(xml);
+  Array.prototype.slice.call(doc.getElementsByTagNameNS(REL_NS,"Relationship"))
+    .forEach(function(rel){
+      map[rel.getAttribute("Id")]={
+        type:rel.getAttribute("Type")||"",
+        target:rel.getAttribute("Target")||"",
+        mode:rel.getAttribute("TargetMode")||""
+      };
+    });
+  return map;
+}
+function docxResolveTarget(target){
+  var t=String(target||"").replace(/\\/g,"/");
+  if(t.charAt(0)==="/")return t.slice(1);
+  var parts=("word/"+t).split("/"),out=[];
+  parts.forEach(function(part){
+    if(part===".." )out.pop();
+    else if(part&&part!==".")out.push(part);
+  });
+  return out.join("/");
+}
+function docxMimeFor(name){
+  var ext=(String(name).split(".").pop()||"").toLowerCase();
+  return {png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",
+    bmp:"image/bmp",webp:"image/webp",svg:"image/svg+xml",tif:"image/tiff",
+    tiff:"image/tiff"}[ext]||"application/octet-stream";
+}
+function docxSafeImageName(path,n,used){
+  var base=String(path||"imagem").split("/").pop()||("imagem-"+n);
+  base=base.replace(/[^\w.\-]+/g,"-").replace(/^-+|-+$/g,"")||("imagem-"+n+".png");
+  if(!/\.[a-z0-9]+$/i.test(base))base+=".png";
+  var name=base,i=2;
+  while(used[name]){
+    name=base.replace(/(\.[^.]+)$/,"-"+i+"$1");i++;
+  }
+  used[name]=true;
+  return name;
+}
+function docxLoss(ctx,key,label){
+  ctx.losses[key]=ctx.losses[key]||{label:label,count:0};
+  ctx.losses[key].count++;
+}
+function docxInlineJoin(parts){
+  return {
+    md:parts.map(function(p){return p.md}).join(""),
+    html:parts.map(function(p){return p.html}).join(""),
+    plain:parts.map(function(p){return p.plain}).join("")
+  };
+}
+function docxRunFormat(r,ctx){
+  var rPr=docxDirectChild(r,"rPr");
+  var styleEl=rPr?docxDirectChild(rPr,"rStyle"):null;
+  var styleId=styleEl?docxAttr(styleEl,"val"):"";
+  function prop(tag){
+    var direct=rPr?docxOnOff(rPr,tag):null;
+    if(direct!==null)return direct;
+    return docxStyleProp(ctx.styles,styleId,"r",tag)===true;
+  }
+  var fonts=rPr?docxDirectChild(rPr,"rFonts"):null;
+  var font=fonts?(docxAttr(fonts,"ascii")||docxAttr(fonts,"hAnsi")||""):"";
+  var vert=rPr?docxDirectChild(rPr,"vertAlign"):null;
+  var u=rPr?docxDirectChild(rPr,"u"):null;
+  return {
+    bold:prop("b"),italic:prop("i"),strike:prop("strike"),
+    underline:!!u&&!/^(none|false|0)$/i.test(docxAttr(u,"val")),
+    code:/consolas|courier|menlo|monaco|source code|fira code/i.test(font),
+    vert:vert?docxAttr(vert,"val"):"",
+    caps:prop("caps")
+  };
+}
+function docxImageInline(node,ctx){
+  var blips=docxDesc(node,A_NS,"blip");
+  var docPr=docxDesc(node,WP_NS,"docPr")[0]||null;
+  var alt=docPr?(docPr.getAttribute("descr")||docPr.getAttribute("title")||
+    docPr.getAttribute("name")||""):"";
+  alt=String(alt).trim();
+  if(!blips.length){
+    docxLoss(ctx,"shapes","formas/desenhos sem imagem extraível omitidos");
+    return {md:"",html:"",plain:""};
+  }
+  var rid=blips[0].getAttributeNS(R_NS,"embed")||blips[0].getAttribute("r:embed")||"";
+  var image=ctx.imagesByRel[rid];
+  if(image&&image.name){
+    ctx.counts.images++;
+    var label=alt||image.alt||"Imagem do documento";
+    return {
+      md:"!["+docxMdEscape(label)+"](images/"+image.name+")",
+      html:'<img class="docx-original-img" src="'+image.dataUrl+'" alt="'+
+        esc(label).replace(/"/g,"&quot;")+'">',
+      plain:"[Imagem: "+label+"]"
+    };
+  }
+  docxLoss(ctx,"imagesOmitted","imagens omitidas (opção desligada ou formato não exibível)");
+  var shown=alt||"sem texto alternativo";
+  return {
+    md:"*[Imagem omitida: "+docxMdEscape(shown)+"]*",
+    html:'<span class="docx-loss">[Imagem omitida: '+esc(shown)+"]</span>",
+    plain:"[Imagem omitida: "+shown+"]"
+  };
+}
+function docxRunInline(r,ctx){
+  var fmt=docxRunFormat(r,ctx),parts=[];
+  docxChildEls(r).forEach(function(child){
+    if(child.localName==="t"||child.localName==="delText"){
+      if(child.localName==="delText")return;
+      var text=child.textContent||"";
+      if(fmt.caps)text=text.toUpperCase();
+      parts.push({md:docxMdEscape(text),html:esc(text),plain:text});
+    }else if(child.localName==="tab"){
+      parts.push({md:"\t",html:"&emsp;",plain:"\t"});
+    }else if(child.localName==="br"||child.localName==="cr"){
+      if(docxAttr(child,"type")==="page"){
+        parts.push({md:"\n\n<!-- Quebra de página -->\n\n",
+          html:'<span class="docx-pagebreak">— quebra de página —</span>',
+          plain:"\n[Quebra de página]\n"});
+      }else{
+        parts.push({md:"  \n",html:"<br>",plain:"\n"});
+      }
+    }else if(child.localName==="drawing"||child.localName==="pict"||
+        child.localName==="object"){
+      if(docxDesc(child,W_NS,"txbxContent").length)
+        docxLoss(ctx,"textboxes","caixas de texto/formas omitidas para não duplicar o texto");
+      else parts.push(docxImageInline(child,ctx));
+    }else if(child.localName==="footnoteReference"||
+        child.localName==="endnoteReference"){
+      var kind=child.localName==="footnoteReference"?"fn":"en";
+      var id=docxAttr(child,"id");
+      var notes=kind==="fn"?ctx.footnotes:ctx.endnotes;
+      if(ctx.options.notes&&notes[id]){
+        ctx.usedNotes.push({kind:kind,id:id});
+        parts.push({md:"[^"+kind+id+"]",
+          html:"<sup>["+(kind==="fn"?"nota":"nota de fim")+" "+esc(id)+"]</sup>",
+          plain:"[nota "+id+"]"});
+      }else{
+        docxLoss(ctx,"notesOmitted","notas de rodapé/fim omitidas");
+      }
+    }else if(child.localName==="commentReference"){
+      docxLoss(ctx,"comments","comentários do Word não incluídos");
+    }else if(child.localName==="instrText"||child.localName==="fldChar"){
+      docxLoss(ctx,"fields","campos automáticos simplificados para o texto visível");
+    }else if(child.localName==="sym"){
+      var code=docxAttr(child,"char");
+      var ch=code?String.fromCharCode(parseInt(code,16)):"";
+      if(ch)parts.push({md:docxMdEscape(ch),html:esc(ch),plain:ch});
+    }
+  });
+  var out=docxInlineJoin(parts);
+  if(fmt.code&&out.plain.trim()){
+    var ticks=out.plain.indexOf("`")>=0?"``":"`";
+    out={md:ticks+out.plain.trim()+ticks,
+      html:"<code>"+esc(out.plain.trim())+"</code>",plain:out.plain};
+  }
+  if(fmt.vert==="superscript")out=docxMdWrap(out.md,out.html,out.plain,"<sup>","</sup>","sup");
+  if(fmt.vert==="subscript")out=docxMdWrap(out.md,out.html,out.plain,"<sub>","</sub>","sub");
+  if(fmt.underline)out=docxMdWrap(out.md,out.html,out.plain,"<u>","</u>","u");
+  if(fmt.strike)out=docxMdWrap(out.md,out.html,out.plain,"~~","~~","s");
+  if(fmt.bold&&fmt.italic)out=docxMdWrap(out.md,out.html,out.plain,"***","***","strong");
+  else if(fmt.bold)out=docxMdWrap(out.md,out.html,out.plain,"**","**","strong");
+  else if(fmt.italic)out=docxMdWrap(out.md,out.html,out.plain,"*","*","em");
+  return out;
+}
+function docxInline(node,ctx){
+  var parts=[];
+  docxChildEls(node).forEach(function(child){
+    if(child.localName==="r"){
+      parts.push(docxRunInline(child,ctx));
+    }else if(child.localName==="hyperlink"){
+      var inner=docxInline(child,ctx);
+      var rid=child.getAttributeNS(R_NS,"id")||child.getAttribute("r:id")||"";
+      var anchor=docxAttr(child,"anchor");
+      var rel=ctx.rels[rid];
+      var href=rel&&rel.target?rel.target:(anchor?"#"+anchor:"");
+      ctx.counts.links++;
+      if(href&&inner.plain.trim()){
+        var safeHref=href.replace(/\)/g,"%29").replace(/\s/g,"%20");
+        parts.push({
+          md:"["+inner.md.trim()+"]("+safeHref+")",
+          html:/^(https?:|mailto:|#)/i.test(href)
+            ?'<a href="'+esc(href).replace(/"/g,"&quot;")+
+              '" target="_blank" rel="noopener noreferrer">'+inner.html+"</a>"
+            :inner.html,
+          plain:inner.plain
+        });
+      }else parts.push(inner);
+    }else if(child.localName==="del"){
+      docxLoss(ctx,"tracked","revisões controladas simplificadas (texto apagado fora)");
+    }else if(child.localName==="ins"){
+      docxLoss(ctx,"tracked","revisões controladas simplificadas (texto apagado fora)");
+      parts.push(docxInline(child,ctx));
+    }else if(child.localName==="oMath"||child.localName==="oMathPara"){
+      docxLoss(ctx,"equations","equações do Word não convertidas fielmente");
+      var eqText=docxDesc(child,M_NS,"t").map(function(t){return t.textContent}).join("");
+      var label=eqText?("Equação omitida: "+eqText):"Equação omitida";
+      parts.push({md:"*["+docxMdEscape(label)+"]*",
+        html:'<span class="docx-loss">['+esc(label)+"]</span>",
+        plain:"["+label+"]"});
+    }else if(child.localName==="sdt"){
+      var content=docxDirectChild(child,"sdtContent");
+      if(content)parts.push(docxInline(content,ctx));
+    }else if(child.localName==="smartTag"||child.localName==="customXml"||
+        child.localName==="fldSimple"){
+      if(child.localName==="fldSimple")
+        docxLoss(ctx,"fields","campos automáticos simplificados para o texto visível");
+      parts.push(docxInline(child,ctx));
+    }
+  });
+  return docxInlineJoin(parts);
+}
+function docxParaInfo(p,ctx){
+  var pPr=docxDirectChild(p,"pPr");
+  var styleEl=pPr?docxDirectChild(pPr,"pStyle"):null;
+  var styleId=styleEl?docxAttr(styleEl,"val"):"";
+  var chain=docxStyleChain(ctx.styles,styleId);
+  var styleName=docxStyleName(ctx.styles,styleId);
+  var outline="";
+  var directOutline=pPr?docxDirectChild(pPr,"outlineLvl"):null;
+  if(directOutline)outline=docxAttr(directOutline,"val");
+  else{
+    for(var i=0;i<chain.length;i++){
+      var holder=chain[i].pPr;
+      var el=holder?docxDirectChild(holder,"outlineLvl"):null;
+      if(el){outline=docxAttr(el,"val");break}
+    }
+  }
+  var numPr=pPr?docxDirectChild(pPr,"numPr"):null;
+  if(!numPr){
+    for(var j=0;j<chain.length;j++){
+      if(chain[j].pPr&&docxDirectChild(chain[j].pPr,"numPr")){
+        numPr=docxDirectChild(chain[j].pPr,"numPr");break;
+      }
+    }
+  }
+  var numId="",ilvl="0";
+  if(numPr){
+    var numEl=docxDirectChild(numPr,"numId"),lvlEl=docxDirectChild(numPr,"ilvl");
+    numId=numEl?docxAttr(numEl,"val"):"";
+    ilvl=lvlEl?docxAttr(lvlEl,"val")||"0":"0";
+  }
+  var borders=pPr?docxDirectChild(pPr,"pBdr"):null;
+  return {
+    styleId:styleId,styleName:styleName,outline:outline,
+    heading:docxMdHeadingLevel(styleName,outline),
+    quote:docxMdIsQuoteStyle(styleName),
+    numId:numId,ilvl:parseInt(ilvl,10)||0,
+    rule:!!(borders&&docxDirectChild(borders,"bottom"))
+  };
+}
+function docxListMarker(info,ctx){
+  var abstractId=ctx.numbering.nums[info.numId];
+  var levels=ctx.numbering.abstracts[abstractId]||{};
+  var level=levels[String(info.ilvl)]||levels["0"]||{format:"bullet",start:1};
+  var ordered=! /^(bullet|none)$/i.test(level.format||"bullet");
+  var marker="-";
+  if(ordered){
+    var key=info.numId+":"+info.ilvl;
+    if(ctx.listCounters[key]===undefined)ctx.listCounters[key]=level.start||1;
+    marker=ctx.listCounters[key]+".";
+    ctx.listCounters[key]++;
+    Object.keys(ctx.listCounters).forEach(function(k){
+      var bits=k.split(":");
+      if(bits[0]===info.numId&&parseInt(bits[1],10)>info.ilvl)
+        delete ctx.listCounters[k];
+    });
+  }
+  return {marker:marker,ordered:ordered,indent:info.ilvl};
+}
+function docxParagraphBlock(p,ctx){
+  var info=docxParaInfo(p,ctx);
+  var inline=docxInline(p,ctx);
+  var md=inline.md.replace(/[ \t]+\n/g,"\n").trim();
+  var plain=inline.plain.trim();
+  if(!plain&&!md){
+    if(info.rule)return {kind:"rule",md:"---",html:"<hr>",plain:""};
+    return null;
+  }
+  ctx.counts.paragraphs++;
+  if(info.heading){
+    ctx.counts.headings++;
+    var hashes="";for(var i=0;i<info.heading;i++)hashes+="#";
+    return {kind:"heading",level:info.heading,
+      md:hashes+" "+md.replace(/\s*\n\s*/g," "),
+      html:"<h"+info.heading+">"+inline.html+"</h"+info.heading+">",
+      plain:plain};
+  }
+  if(info.numId&&info.numId!=="0"){
+    ctx.counts.listItems++;
+    var list=docxListMarker(info,ctx);
+    var indent="";for(var j=0;j<list.indent;j++)indent+="  ";
+    return {kind:"list",ordered:list.ordered,indent:list.indent,
+      md:indent+list.marker+" "+md.replace(/\n/g,"\n"+indent+"  "),
+      html:"<li>"+inline.html+"</li>",plain:plain};
+  }
+  ctx.listCounters={};
+  if(info.quote){
+    ctx.counts.quotes++;
+    return {kind:"quote",
+      md:md.split("\n").map(function(line){return "> "+line}).join("\n"),
+      html:"<blockquote>"+inline.html+"</blockquote>",plain:plain};
+  }
+  return {kind:"paragraph",md:md,html:"<p>"+inline.html+"</p>",plain:plain};
+}
+function docxTableBlock(tbl,ctx){
+  var rows=[];
+  docxChildEls(tbl).filter(function(n){return n.localName==="tr"}).forEach(function(tr){
+    var cells=[];
+    docxChildEls(tr).filter(function(n){return n.localName==="tc"}).forEach(function(tc){
+      var tcPr=docxDirectChild(tc,"tcPr");
+      var gridSpan=tcPr?docxDirectChild(tcPr,"gridSpan"):null;
+      var span=gridSpan?parseInt(docxAttr(gridSpan,"val"),10)||1:1;
+      var vMerge=tcPr?docxDirectChild(tcPr,"vMerge"):null;
+      if(span>1||vMerge)
+        docxLoss(ctx,"mergedCells","células mescladas achatadas na tabela Markdown");
+      var cellBlocks=[];
+      docxChildEls(tc).forEach(function(child){
+        if(child.localName==="p"){
+          var block=docxParagraphBlock(child,ctx);
+          if(block)cellBlocks.push(block);
+        }else if(child.localName==="tbl"){
+          docxLoss(ctx,"nestedTables","tabelas dentro de células achatadas em texto");
+          var nested=docxTableBlock(child,ctx);
+          if(nested)cellBlocks.push({md:nested.plain,html:nested.html,plain:nested.plain});
+        }
+      });
+      var cell={
+        md:cellBlocks.map(function(b){
+          return b.md.replace(/^#{1,6}\s+/,"").replace(/^>\s?/gm,"")
+            .replace(/\n/g,"<br>").replace(/\|/g,"\\|");
+        }).join("<br>"),
+        html:cellBlocks.map(function(b){return b.html}).join(""),
+        plain:cellBlocks.map(function(b){return b.plain}).join(" ")
+      };
+      cells.push(cell);
+      for(var i=1;i<span;i++)cells.push({md:"",html:"",plain:""});
+    });
+    if(cells.length)rows.push(cells);
+  });
+  if(!rows.length)return null;
+  ctx.counts.tables++;
+  ctx.listCounters={};
+  var width=Math.max.apply(null,rows.map(function(r){return r.length}));
+  rows.forEach(function(r){
+    while(r.length<width)r.push({md:"",html:"",plain:""});
+  });
+  var mdLines=[];
+  mdLines.push("| "+rows[0].map(function(c){return c.md||" "}).join(" | ")+" |");
+  mdLines.push("| "+rows[0].map(function(){return "---"}).join(" | ")+" |");
+  rows.slice(1).forEach(function(r){
+    mdLines.push("| "+r.map(function(c){return c.md||" "}).join(" | ")+" |");
+  });
+  var html="<table>"+rows.map(function(r,ri){
+    return "<tr>"+r.map(function(c){
+      var tag=ri===0?"th":"td";
+      return "<"+tag+">"+(c.html||esc(c.plain))+"</"+tag+">";
+    }).join("")+"</tr>";
+  }).join("")+"</table>";
+  return {kind:"table",md:mdLines.join("\n"),html:html,
+    plain:rows.map(function(r){
+      return r.map(function(c){return c.plain}).join(" | ");
+    }).join("\n")};
+}
+function docxBlocksFromChildren(children,ctx){
+  var blocks=[];
+  children.forEach(function(child){
+    if(child.localName==="p"){
+      var block=docxParagraphBlock(child,ctx);
+      if(block)blocks.push(block);
+    }else if(child.localName==="tbl"){
+      var table=docxTableBlock(child,ctx);
+      if(table)blocks.push(table);
+    }else if(child.localName==="sdt"){
+      var content=docxDirectChild(child,"sdtContent");
+      if(content)blocks=blocks.concat(docxBlocksFromChildren(docxChildEls(content),ctx));
+    }else if(child.localName==="oMathPara"){
+      var holder={childNodes:[child]};
+      var inline=docxInline(holder,ctx);
+      if(inline.md.trim())blocks.push({kind:"paragraph",md:inline.md.trim(),
+        html:"<p>"+inline.html+"</p>",plain:inline.plain.trim()});
+    }
+  });
+  return blocks;
+}
+function docxParseNotes(xml,tag){
+  var map={};
+  if(!xml)return map;
+  var doc=parseXml(xml);
+  docxDesc(doc,W_NS,tag).forEach(function(note){
+    var id=docxAttr(note,"id"),type=docxAttr(note,"type");
+    if(!id||/^(separator|continuationSeparator|continuationNotice)$/.test(type))return;
+    map[id]=docxChildEls(note).filter(function(n){
+      return n.localName==="p"||n.localName==="tbl";
+    });
+  });
+  return map;
+}
+function docxLossList(ctx){
+  return Object.keys(ctx.losses).map(function(k){
+    var item=ctx.losses[k];
+    return item.label+" ("+item.count+")";
+  });
+}
+function docxRenderOriginal(file,meta,blocks,ctx){
+  var pane=$("originalPane");
+  pane.innerHTML="";
+  var wrap=document.createElement("article");
+  wrap.className="docx-original";
+  var info=document.createElement("section");
+  info.className="docx-info";
+  var title=document.createElement("h3");
+  title.textContent=meta.title||baseName(file.name);
+  info.appendChild(title);
+  var facts=[
+    ["Arquivo",file.name+" · "+fmtSize(file.size)],
+    ["Autor",meta.author||"não informado no DOCX"],
+    ["Conteúdo",ctx.counts.paragraphs+" parágrafo(s) · "+
+      ctx.counts.headings+" título(s) · "+ctx.counts.tables+" tabela(s) · "+
+      ctx.counts.listItems+" item(ns) de lista · "+ctx.counts.links+" link(s)"],
+    ["Imagens",ctx.counts.images+" extraída(s) separada(s)"],
+    ["Notas",ctx.usedNotes.length+" nota(s) de rodapé/fim incluída(s)"]
+  ];
+  var dl=document.createElement("dl");
+  facts.forEach(function(pair){
+    var dt=document.createElement("dt");dt.textContent=pair[0];
+    var dd=document.createElement("dd");dd.textContent=pair[1];
+    dl.appendChild(dt);dl.appendChild(dd);
+  });
+  info.appendChild(dl);
+  var losses=docxLossList(ctx);
+  var lossBox=document.createElement("div");
+  lossBox.className="docx-losses";
+  var lossTitle=document.createElement("strong");
+  lossTitle.textContent=losses.length?"Perdas e simplificações":"Perdas";
+  lossBox.appendChild(lossTitle);
+  var lossText=document.createElement("p");
+  lossText.textContent=losses.length?losses.join("; ")+".":
+    "Nenhuma perda estrutural detectada. Fonte, cor, margens e paginação do Word não vão para o Markdown.";
+  lossBox.appendChild(lossText);
+  info.appendChild(lossBox);
+  var note=document.createElement("p");
+  note.className="docx-original-note";
+  note.textContent="Leitura simplificada do original para conferir o conteúdo; não é a paginação do Word.";
+  info.appendChild(note);
+  wrap.appendChild(info);
+
+  var body=document.createElement("div");
+  body.className="docx-original-body";
+  var listEl=null,listType=null;
+  blocks.forEach(function(block){
+    if(block.kind==="list"){
+      var wanted=block.ordered?"ol":"ul";
+      if(!listEl||listType!==wanted){
+        listEl=document.createElement(wanted);listType=wanted;body.appendChild(listEl);
+      }
+      var li=document.createElement("li");
+      li.style.marginLeft=(block.indent*1.4)+"em";
+      li.innerHTML=block.html.replace(/^<li>|<\/li>$/g,"");
+      listEl.appendChild(li);
+      return;
+    }
+    listEl=null;listType=null;
+    var holder=document.createElement("div");
+    holder.innerHTML=block.html;
+    while(holder.firstChild)body.appendChild(holder.firstChild);
+  });
+  wrap.appendChild(body);
+  pane.appendChild(wrap);
+}
+function convertDocxToMd(file,bytes){
+  setStatus("Abrindo o DOCX…");setProgress(0.05);
+  return docxLoad(bytes).then(function(zip){
+    var paths=["word/document.xml","word/styles.xml","word/numbering.xml",
+      "word/_rels/document.xml.rels","word/footnotes.xml","word/endnotes.xml",
+      "docProps/core.xml"];
+    return Promise.all(paths.map(function(path){return zipText(zip,path)}))
+      .then(function(texts){
+        var rels=docxParseRels(texts[3]);
+        var options={
+          images:$("docxOptImages").checked,
+          notes:$("docxOptNotes").checked,
+          losses:$("docxOptLosses").checked
+        };
+        var usedNames={},imageJobs=[],imagesByRel={};
+        Object.keys(rels).forEach(function(rid){
+          var rel=rels[rid];
+          if(!/\/image$/.test(rel.type)||rel.mode==="External")return;
+          var path=docxResolveTarget(rel.target);
+          var entry=zip.file(path);
+          var mime=docxMimeFor(path);
+          if(!options.images||!entry||!/^image\/(png|jpeg|gif|bmp|webp|svg\+xml)$/.test(mime)){
+            imagesByRel[rid]={omitted:true};
+            return;
+          }
+          var name=docxSafeImageName(path,imageJobs.length+1,usedNames);
+          imageJobs.push(entry.async("blob").then(function(blob){
+            var typed=new Blob([blob],{type:mime});
+            return new Promise(function(resolve){
+              var reader=new FileReader();
+              reader.onload=function(){
+                imagesByRel[rid]={name:name,blob:typed,dataUrl:reader.result,alt:""};
+                resolve();
+              };
+              reader.onerror=function(){imagesByRel[rid]={omitted:true};resolve()};
+              reader.readAsDataURL(typed);
+            });
+          }));
+        });
+        return Promise.all(imageJobs).then(function(){
+          setProgress(0.55);
+          var ctx={
+            styles:docxParseStyles(texts[1]),
+            numbering:docxParseNumbering(texts[2]),
+            rels:rels,imagesByRel:imagesByRel,options:options,
+            footnotes:docxParseNotes(texts[4],"footnote"),
+            endnotes:docxParseNotes(texts[5],"endnote"),
+            usedNotes:[],losses:{},listCounters:{},
+            counts:{paragraphs:0,headings:0,tables:0,listItems:0,quotes:0,
+              links:0,images:0}
+          };
+          var names=Object.keys(zip.files);
+          var headers=names.filter(function(n){
+            return /^word\/(header|footer)\d*\.xml$/.test(n);
+          }).length;
+          if(headers){
+            ctx.losses.headers={label:"cabeçalhos/rodapés não incluídos",count:headers};
+          }
+          if(zip.file("word/comments.xml")){
+            var commentsXml=null;
+            /* contagem fina vem das referências no corpo; aqui só marca a parte */
+            ctx.losses.comments=ctx.losses.comments||
+              {label:"comentários do Word não incluídos",count:1};
+          }
+          var doc=parseXml(texts[0]);
+          var blocks=docxBlocksFromChildren(docxChildren(doc),ctx);
+          var mdParts=[],previousList=false;
+          blocks.forEach(function(block){
+            if(block.kind==="list"&&previousList)mdParts.push(block.md);
+            else mdParts.push((mdParts.length?"\n\n":"")+block.md);
+            previousList=block.kind==="list";
+          });
+          var md=mdParts.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+          if(options.notes&&ctx.usedNotes.length){
+            var seen={},defs=[];
+            ctx.usedNotes.forEach(function(ref){
+              var key=ref.kind+ref.id;
+              if(seen[key])return;seen[key]=true;
+              var children=(ref.kind==="fn"?ctx.footnotes:ctx.endnotes)[ref.id]||[];
+              var noteBlocks=docxBlocksFromChildren(children,ctx);
+              var noteMd=noteBlocks.map(function(b){
+                return b.md.replace(/^#{1,6}\s+/,"").replace(/\n/g,"\n    ");
+              }).join("\n\n    ");
+              if(noteMd)defs.push("[^"+key+"]: "+noteMd);
+            });
+            if(defs.length)md+=(md?"\n\n":"")+defs.join("\n\n");
+          }
+          var losses=docxLossList(ctx);
+          if(options.losses&&losses.length){
+            md+=(md?"\n\n":"")+
+              "> **Perdas na conversão DOCX → Markdown:** "+
+              losses.join("; ")+". Confira no original.";
+          }
+          md=md?md+"\n":"";
+          var meta={title:"",author:""};
+          if(texts[6]){
+            var core=parseXml(texts[6]);
+            var titleEl=core.getElementsByTagNameNS(DC_NS,"title")[0];
+            var authorEl=core.getElementsByTagNameNS(DC_NS,"creator")[0];
+            meta.title=titleEl?titleEl.textContent.trim():"";
+            meta.author=authorEl?authorEl.textContent.trim():"";
+          }
+          state.images=Object.keys(imagesByRel).map(function(rid){
+            return imagesByRel[rid];
+          }).filter(function(im){return im.name}).map(function(im){
+            return {name:im.name,alt:im.alt||"Imagem do DOCX",
+              blob:im.blob,dataUrl:im.dataUrl};
+          });
+          $("output").value=md;
+          docxRenderOriginal(file,meta,blocks,ctx);
+          state.statsExtra="DOCX · "+ctx.counts.paragraphs+" parágrafos";
+          updateStats(state.statsExtra);
+          showImages();
+          setProgress(null);
+          if(!md.trim()){
+            setStatus("Conversão pronta, mas não achei texto no corpo deste DOCX. Confira se o conteúdo está em caixas de texto, cabeçalho/rodapé ou imagem.",true);
+          }else if(losses.length){
+            setStatus("Pronto, com perdas declaradas: "+losses.join("; ")+
+              ". Confira ao lado do original e copie ou baixe o .md"+
+              (state.images.length?" (ou o .zip com as imagens)":"")+".");
+          }else{
+            setStatus("Pronto. Confira ao lado do original, ajuste o que precisar e copie ou baixe o .md"+
+              (state.images.length?" (ou o .zip com as imagens)":"")+".");
+          }
+        });
+      });
   });
 }
 function docxHasPageBreak(child){
@@ -3403,7 +4186,8 @@ function runEditSave(files){
 
 
 /* ---------- leitor de e-books e documentos ----------
-   EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML/HTM, CSV, XML,
+   PDF, Markdown, DOCX, DOC, CSS, SVG, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF,
+   ODT, PAGES, HTML/HTM, CSV, XML,
    LST, CBZ, CBR, CBT e CB7, tudo no navegador. Os limites de cada formato
    ficam declarados no painel (renderToolOpts) e nas mensagens de erro. */
 var readerState={book:null,idx:0,font:100,urls:[],tab:"info",comments:[],notes:[],todos:[],selection:"",voiceList:[],voiceAdvance:false,voice:{playing:false,paused:false,chunks:[],pos:0}};
@@ -3822,16 +4606,19 @@ function updateReaderInfo(){
   var text=content?content.innerText.replace(/\s+/g," ").trim():"";
   var words=text?text.split(" ").length:0;
   var mins=Math.max(1,Math.round(words/180));
-  var pct=book.chapters.length?
-    Math.round(((readerState.idx+1)/book.chapters.length)*100):0;
   var chapter=book.chapters[readerState.idx]||{};
+  var pct=book.totalPages&&chapter.pageEnd?
+    Math.round((chapter.pageEnd/book.totalPages)*100):
+    (book.chapters.length?Math.round(((readerState.idx+1)/book.chapters.length)*100):0);
   var rows=[
     ["Título",book.title||"Sem título"],
     ["Autor",book.author||"—"],
     ["Formato",book.format||"—"],
     [book.kind==="pages"?"Página":"Capítulo",
       (readerState.idx+1)+" de "+book.chapters.length+(chapter.title?" — "+chapter.title:"")],
-    ["Progresso",pct+"%"],
+    ["Progresso",pct+"%"+(book.totalPages&&chapter.pageStart?
+      " · página "+chapter.pageStart+(chapter.pageEnd>chapter.pageStart?"–"+chapter.pageEnd:"")+
+      " de "+book.totalPages:"")],
     ["Palavras aqui",words?words.toLocaleString("pt-BR"):"—"],
     ["Tempo de leitura",words?"cerca de "+mins+" min":"—"]
   ];
@@ -4053,8 +4840,282 @@ function runReaderText(files){
     setToolStatus("Pronto: texto extraído do livro, pronto para baixar.");
   });
 }
+
+/* ----- PDF no leitor -----
+   Reaproveita PDF.js/loadPdf (inclusive senha) e pageLines do conversor.
+   Cada página vira unidade de leitura; se o PDF traz sumário (outline),
+   as páginas são agrupadas em capítulos simples pelos destinos. Página
+   sem camada de texto é mostrada como imagem e avisada como escaneada:
+   voz/dicionário/anotação por trecho precisam do OCR antes. */
+/*PDF-READER-START*/
+function pdfReaderHeading(line,bodySize){
+  if(!line||!line.text||line.text.length>110)return 0;
+  var ratio=(line.size||bodySize)/(bodySize||10);
+  if(ratio>=1.55)return 1;
+  if(ratio>=1.28)return 2;
+  if(ratio>=1.13&&(line.bold||line.text.length<70))return 3;
+  if(line.bold&&line.text.length>=3&&line.text.length<70&&
+      line.text===line.text.toUpperCase()&&/[A-ZÀ-Ú]/.test(line.text))return 3;
+  return 0;
+}
+function pdfReaderPageHtml(lines,bodySize,escapeHtml){
+  var blocks=[],para="",prev=null,listType=null,tableRows=[];
+  function flushPara(){
+    if(para.trim())blocks.push("<p>"+escapeHtml(para.trim())+"</p>");
+    para="";
+  }
+  function closeList(){
+    if(listType){blocks.push("</"+listType+">");listType=null}
+  }
+  function flushTable(){
+    if(tableRows.length>=2){
+      blocks.push("<table>"+tableRows.map(function(row,ri){
+        var tag=ri===0?"th":"td";
+        return "<tr>"+row.map(function(cell){
+          return "<"+tag+">"+escapeHtml(cell)+"</"+tag+">";
+        }).join("")+"</tr>";
+      }).join("")+"</table>");
+    }else if(tableRows.length===1){
+      blocks.push("<p>"+escapeHtml(tableRows[0].join(" "))+"</p>");
+    }
+    tableRows=[];
+  }
+  (lines||[]).forEach(function(line){
+    if(!line.text)return;
+    var heading=pdfReaderHeading(line,bodySize);
+    var bullet=line.text.match(/^[•·▪◦]\s+(.*)$/)||line.text.match(/^[-–]\s+(.*)$/);
+    var numbered=line.text.match(/^(\d{1,2})[.)]\s+(.*)$/);
+    var tableLike=line.cells&&line.cells.length>=3&&!heading&&
+      line.cells.reduce(function(a,c){return a+c.length},0)/line.cells.length<30;
+    if(tableLike){
+      flushPara();closeList();tableRows.push(line.cells);prev=line;return;
+    }
+    flushTable();
+    if(heading){
+      flushPara();closeList();
+      blocks.push("<h"+heading+">"+escapeHtml(line.text)+"</h"+heading+">");
+    }else if(bullet||numbered){
+      flushPara();
+      var wanted=numbered?"ol":"ul";
+      if(listType!==wanted){closeList();blocks.push("<"+wanted+">");listType=wanted}
+      blocks.push("<li>"+escapeHtml(numbered?numbered[2]:bullet[1])+"</li>");
+    }else{
+      closeList();
+      var gap=prev?Math.abs(prev.y-line.y):0;
+      var newPara=!para||(prev&&prev.col!==line.col)||gap>(line.size||bodySize)*1.95;
+      if(newPara){flushPara();para=line.text}
+      else if(/-$/.test(para)&&/^[a-zà-ú]/.test(line.text))
+        para=para.slice(0,-1)+line.text;
+      else para+=" "+line.text;
+    }
+    prev=line;
+  });
+  flushTable();flushPara();closeList();
+  return blocks.join("\n");
+}
+function pdfReaderIsScanned(chars,pages){
+  if(!pages)return false;
+  return chars/Math.max(pages,1)<90;
+}
+/*PDF-READER-END*/
+
+function pdfReaderOutlineEntries(pdf){
+  if(!pdf.getOutline)return Promise.resolve([]);
+  return pdf.getOutline().then(function(outline){
+    var flat=[];
+    function walk(items,depth){
+      (items||[]).forEach(function(item){
+        if(item&&item.title)flat.push({title:String(item.title).trim(),
+          dest:item.dest,depth:depth});
+        if(item&&item.items)walk(item.items,depth+1);
+      });
+    }
+    walk(outline,0);
+    var chain=Promise.resolve(),resolved=[];
+    flat.forEach(function(entry){
+      chain=chain.then(function(){
+        function add(pageIndex){
+          if(pageIndex!==null&&pageIndex!==undefined&&pageIndex>=0)
+            resolved.push({title:entry.title,depth:entry.depth,page:pageIndex+1});
+        }
+        if(!entry.dest)return;
+        if(typeof entry.dest==="string"){
+          return pdf.getDestination(entry.dest).then(function(dest){
+            if(dest&&dest[0])return pdf.getPageIndex(dest[0]).then(add);
+          }).catch(function(){});
+        }
+        if(Array.isArray(entry.dest)&&entry.dest[0]){
+          if(typeof entry.dest[0]==="number"){add(entry.dest[0]);return}
+          return pdf.getPageIndex(entry.dest[0]).then(add).catch(function(){});
+        }
+      });
+    });
+    return chain.then(function(){
+      resolved.sort(function(a,b){return a.page-b.page});
+      var seen={},out=[];
+      resolved.forEach(function(entry){
+        var key=entry.page+"|"+entry.title;
+        if(!seen[key]){seen[key]=true;out.push(entry)}
+      });
+      return out;
+    });
+  }).catch(function(){return []});
+}
+function parsePdfReader(file,bytes){
+  setToolStatus("Abrindo PDF no leitor…");setToolProgress(0.15);
+  return loadPdf(bytes.slice(0)).then(function(pdf){
+    var total=pdf.numPages;
+    if(!total)throw new Error("Este PDF não tem páginas legíveis.");
+    var pageCache={};
+    function loadPage(pageNum){
+      if(pageCache[pageNum])return Promise.resolve(pageCache[pageNum]);
+      return pdf.getPage(pageNum).then(function(page){
+        return page.getTextContent().then(function(content){
+          var vp=page.getViewport({scale:1});
+          var parsed=pageLines(content.items,vp.width);
+          var text=parsed.lines.map(function(line){return line.text}).join("\n");
+          var data={
+            page:pageNum,pageObj:page,lines:parsed.lines,
+            bodySize:parsed.bodySize,text:text,chars:text.replace(/\s/g,"").length
+          };
+          pageCache[pageNum]=data;
+          return data;
+        });
+      });
+    }
+    function pageHtml(pageNum){
+      return loadPage(pageNum).then(function(data){
+        var heading='<p class="reader-page-label">Página '+pageNum+" de "+total+"</p>";
+        if(data.chars<30){
+          return renderPageCanvas(data.pageObj,900).then(function(canvas){
+            return heading+
+              '<p class="reader-scan-note"><strong>Página escaneada ou sem texto selecionável.</strong> '+
+              "Ela aparece como imagem para você ver; voz, dicionário e seleção de trecho não funcionam aqui. "+
+              "Para extrair o texto, use a aba OCR do conversor.</p>"+
+              '<img class="reader-page-img" src="'+canvas.toDataURL("image/jpeg",0.88)+
+              '" alt="Imagem da página '+pageNum+' do PDF">';
+          }).catch(function(){
+            return heading+
+              '<p class="reader-scan-note"><strong>Página escaneada ou sem texto selecionável.</strong> '+
+              "Não consegui desenhar a imagem dela aqui. Para extrair o texto, use a aba OCR do conversor.</p>";
+          });
+        }
+        return heading+pdfReaderPageHtml(data.lines,data.bodySize,esc);
+      });
+    }
+    function chapterLoad(start,end){
+      return function(){
+        var chain=Promise.resolve(),parts=[];
+        for(var n=start;n<=end;n++)(function(pageNum){
+          chain=chain.then(function(){
+            setToolStatus("Lendo página "+pageNum+" de "+total+" do PDF…");
+            return pageHtml(pageNum).then(function(html){parts.push(html)});
+          });
+        })(n);
+        return chain.then(function(){
+          setToolStatus("PDF aberto no leitor: página(s) "+start+
+            (end>start?"–"+end:"")+" de "+total+".");
+          return parts.join("\n");
+        });
+      };
+    }
+    var sampleCount=Math.min(total,5),sampleChain=Promise.resolve(),sampleChars=0;
+    for(var s=1;s<=sampleCount;s++)(function(pageNum){
+      sampleChain=sampleChain.then(function(){
+        return loadPage(pageNum).then(function(data){sampleChars+=data.chars});
+      });
+    })(s);
+    return sampleChain.then(function(){
+      return Promise.all([
+        pdf.getMetadata?pdf.getMetadata().catch(function(){return null}):null,
+        pdfReaderOutlineEntries(pdf)
+      ]).then(function(res){
+        var info=(res[0]&&res[0].info)||{};
+        var outline=res[1]||[];
+        var scanned=pdfReaderIsScanned(sampleChars,sampleCount);
+        var chapters=[],kind="pages";
+        var usableOutline=outline.filter(function(entry,i){
+          return entry.page>=1&&entry.page<=total&&
+            (i===0||entry.page>outline[i-1].page);
+        });
+        if(usableOutline.length>=2){
+          kind="chapters";
+          if(usableOutline[0].page>1){
+            chapters.push({
+              title:"Início (páginas 1–"+(usableOutline[0].page-1)+")",
+              pageStart:1,pageEnd:usableOutline[0].page-1,
+              load:chapterLoad(1,usableOutline[0].page-1)
+            });
+          }
+          usableOutline.forEach(function(entry,i){
+            var end=i+1<usableOutline.length?usableOutline[i+1].page-1:total;
+            if(end<entry.page)end=entry.page;
+            chapters.push({
+              title:entry.title+" (pág. "+entry.page+
+                (end>entry.page?"–"+end:"")+")",
+              pageStart:entry.page,pageEnd:end,
+              load:chapterLoad(entry.page,end)
+            });
+          });
+        }else{
+          for(var n=1;n<=total;n++){
+            chapters.push({
+              title:"Página "+n,pageStart:n,pageEnd:n,load:chapterLoad(n,n)
+            });
+          }
+        }
+        var note=scanned
+          ?"Este PDF parece escaneado: pouco ou nenhum texto selecionável nas primeiras páginas. "+
+            "As páginas sem texto aparecem como imagem; para voz, dicionário e anotações por trecho, passe pelo OCR."
+          :"Texto extraído página a página; layout, colunas, tabelas e fórmulas podem sair simplificados. "+
+            "Confira citação e número no PDF original.";
+        if(kind==="chapters")
+          note+=" Capítulos simples vieram do sumário interno do PDF.";
+        return {
+          title:String(info.Title||"").trim()||baseName(file.name),
+          author:String(info.Author||"").trim(),
+          format:"PDF",kind:kind,totalPages:total,scanned:scanned,
+          chapters:chapters,note:note,
+          getText:function(){
+            var chain=Promise.resolve(),parts=[],chars=0;
+            for(var p=1;p<=total;p++)(function(pageNum){
+              chain=chain.then(function(){
+                setToolStatus("Extraindo texto da página "+pageNum+" de "+total+"…");
+                setToolProgress(pageNum/total);
+                return loadPage(pageNum).then(function(data){
+                  chars+=data.chars;
+                  parts.push("Página "+pageNum+"\n\n"+data.text);
+                });
+              });
+            })(p);
+            return chain.then(function(){
+              setToolProgress(null);
+              if(pdfReaderIsScanned(chars,total))
+                throw new Error("Este PDF parece escaneado e não tem texto extraível suficiente. "+
+                  "Use a aba OCR do conversor para tirar o texto das páginas como imagem.");
+              return parts.join("\n\n").trim();
+            });
+          }
+        };
+      });
+    });
+  }).catch(function(err){
+    var msg=(err&&err.message)||"";
+    if(/password/i.test(msg))
+      throw new Error("Não foi possível abrir o PDF: senha incorreta ou abertura cancelada.");
+    if(/Invalid PDF|Missing PDF/i.test(msg))
+      throw new Error("Este arquivo não parece um PDF válido (pode estar corrompido).");
+    throw err;
+  });
+}
 function parseReaderFile(file,bytes){
   var ext=readerExt(file.name);
+  if(ext==="pdf")return parsePdfReader(file,bytes);
+  if(ext==="md"||ext==="markdown")return Promise.resolve(parseMarkdownReader(file,bytes));
+  if(ext==="docx")return parseDocxReader(file,bytes);
+  if(ext==="doc")return Promise.resolve(parseDocReader(file,bytes));
+  if(ext==="css")return Promise.resolve(parseCssReader(file,bytes));
+  if(ext==="svg")return Promise.resolve(parseSvgReader(file,bytes));
   if(ext==="epub")return parseEpub(file,bytes);
   if(ext==="mobi"||ext==="azw3"||ext==="azw"||ext==="kfx"||ext==="azw8"||ext==="prc")
     return Promise.resolve(parseMobi(file,bytes,ext));
@@ -4345,6 +5406,474 @@ function parseFb2(file,text){
   if(!chapters.length)throw new Error("FB2 sem corpo de texto legível.");
   return{title:title,author:author,format:"FB2",kind:"chapters",
     chapters:chapters,text:chaptersText(chapters)};
+}
+
+/* ----- MD / DOCX / DOC / CSS / SVG no leitor ----- */
+/*READER-FORMATS-START*/
+function readerMdInline(text){
+  var codes=[];
+  var s=String(text||"").replace(/`([^`]+)`/g,function(m,code){
+    codes.push(code);return "\u0000"+(codes.length-1)+"\u0000";
+  });
+  s=esc(s);
+  s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,function(m,alt,src){
+    if(/^data:image\/(png|jpeg|gif|webp);base64,/i.test(src))
+      return '<img src="'+src+'" alt="'+alt.replace(/"/g,"&quot;")+'">';
+    return '<span class="reader-md-image">[Imagem não carregada: '+(alt||src)+"]</span>";
+  });
+  s=s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,function(m,label,href){
+    href=href.replace(/&amp;/g,"&");
+    if(/^(https?:|mailto:|#)/i.test(href))
+      return '<a href="'+escAttr(href)+'" target="_blank" rel="noopener noreferrer">'+label+"</a>";
+    return label;
+  });
+  s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+  s=s.replace(/__([^_]+)__/g,"<strong>$1</strong>");
+  s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
+  s=s.replace(/(^|[^_])_([^_\n]+)_/g,"$1<em>$2</em>");
+  s=s.replace(/~~([^~]+)~~/g,"<s>$1</s>");
+  s=s.replace(/\[\^([^\]]+)\]/g,"<sup>[$1]</sup>");
+  s=s.replace(/\u0000(\d+)\u0000/g,function(m,i){
+    return "<code>"+esc(codes[parseInt(i,10)]||"")+"</code>";
+  });
+  return s;
+}
+function readerMdPlain(text){
+  return String(text||"")
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g,"$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g,"$1")
+    .replace(/[*_`~>#]/g,"").trim();
+}
+function readerCssHighlight(css){
+  var token=/(\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[a-z-]+)|(--[a-z0-9-]+)|([a-z-]+)(?=\s*:)|([.#][a-z0-9_-]+)|(\b\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|s|ms|deg)?\b)|(#[0-9a-f]{3,8}\b)/gi;
+  var out="",last=0,m;
+  while((m=token.exec(css))){
+    out+=esc(css.slice(last,m.index));
+    var cls=m[1]?"css-comment":m[2]?"css-string":m[3]?"css-at":
+      m[4]?"css-var":m[5]?"css-prop":m[6]?"css-selector":
+      m[7]?"css-number":"css-color";
+    out+='<span class="'+cls+'">'+esc(m[0])+"</span>";
+    last=m.index+m[0].length;
+  }
+  return out+esc(css.slice(last));
+}
+function readerDocTextScore(text){
+  var clean=String(text||"").replace(/\s+/g," ").trim();
+  if(clean.length<80)return 0;
+  var letters=(clean.match(/[A-Za-zÀ-ÿ]/g)||[]).length;
+  var spaces=(clean.match(/ /g)||[]).length;
+  var common=(clean.toLowerCase().match(/\b(de|da|do|das|dos|e|em|para|com|que|uma|um|os|as|o|a|the|and|of|to|in)\b/g)||[]).length;
+  var weird=(clean.match(/[^\w\sÀ-ÿ.,;:!?()[\]{}'"“”‘’\-–—\/\\@#%&*+=<>|]/g)||[]).length;
+  return letters+spaces*2+common*18-weird*8;
+}
+/*READER-FORMATS-END*/
+
+function parseMarkdownReader(file,bytes){
+  var raw=decodeTextBytes(bytes).replace(/\r\n?/g,"\n");
+  var title=baseName(file.name),frontTitle="";
+  if(/^---\n/.test(raw)){
+    var end=raw.indexOf("\n---",4);
+    if(end>0){
+      var fm=raw.slice(4,end);
+      var tm=fm.match(/^title:\s*["']?(.+?)["']?\s*$/mi);
+      if(tm)frontTitle=tm[1].trim();
+      raw=raw.slice(end+4).replace(/^\n+/,"");
+    }
+  }
+  var lines=raw.split("\n"),chapters=[],current=null,footnotes={};
+  function ensureChapter(heading){
+    if(!current||heading){
+      current={title:heading||frontTitle||title,htmlParts:[],textParts:[]};
+      chapters.push(current);
+    }
+    return current;
+  }
+  ensureChapter("");
+  var i=0,para=[],listType=null,quote=[];
+  function flushPara(){
+    if(para.length){
+      var text=para.join(" ").trim();
+      if(text){
+        current.htmlParts.push("<p>"+readerMdInline(text)+"</p>");
+        current.textParts.push(readerMdPlain(text));
+      }
+      para=[];
+    }
+  }
+  function closeList(){
+    if(listType){current.htmlParts.push("</"+listType+">");listType=null}
+  }
+  function flushQuote(){
+    if(quote.length){
+      var text=quote.join(" ").trim();
+      current.htmlParts.push("<blockquote>"+readerMdInline(text)+"</blockquote>");
+      current.textParts.push(readerMdPlain(text));
+      quote=[];
+    }
+  }
+  function flushAll(){flushPara();closeList();flushQuote()}
+  while(i<lines.length){
+    var line=lines[i];
+    var fence=line.match(/^```\s*([a-z0-9_-]*)\s*$/i);
+    if(fence){
+      flushAll();i++;
+      var code=[];
+      while(i<lines.length&&!/^```\s*$/.test(lines[i]))code.push(lines[i++]);
+      i++;
+      current.htmlParts.push('<pre class="reader-code"><code>'+esc(code.join("\n"))+"</code></pre>");
+      current.textParts.push(code.join("\n"));
+      continue;
+    }
+    var foot=line.match(/^\[\^([^\]]+)\]:\s*(.*)$/);
+    if(foot){footnotes[foot[1]]=foot[2];i++;continue}
+    var heading=line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if(heading){
+      flushAll();
+      var level=heading[1].length,headingText=readerMdPlain(heading[2]);
+      if(level===1&&(chapters.length>1||current.htmlParts.length||current.textParts.length))
+        ensureChapter(headingText);
+      else if(level===1)current.title=headingText;
+      if(level===1&&!frontTitle)title=headingText;
+      current.htmlParts.push("<h"+level+">"+readerMdInline(heading[2])+"</h"+level+">");
+      current.textParts.push(headingText);
+      i++;continue;
+    }
+    if(/^\s*(---|\*\*\*|___)\s*$/.test(line)){
+      flushAll();current.htmlParts.push("<hr>");i++;continue;
+    }
+    if(/^\|.*\|\s*$/.test(line.trim())&&i+1<lines.length&&
+        /^\|?[\s:\-|]+\|?$/.test(lines[i+1].trim())){
+      flushAll();
+      var rows=[];
+      while(i<lines.length&&/^\|.*\|\s*$/.test(lines[i].trim())){
+        if(!/^\|?[\s:\-|]+\|?$/.test(lines[i].trim()))
+          rows.push(lines[i].trim().replace(/^\||\|$/g,"").split("|")
+            .map(function(c){return c.trim()}));
+        i++;
+      }
+      current.htmlParts.push("<table>"+rows.map(function(row,ri){
+        var tag=ri===0?"th":"td";
+        return "<tr>"+row.map(function(cell){
+          return "<"+tag+">"+readerMdInline(cell)+"</"+tag+">";
+        }).join("")+"</tr>";
+      }).join("")+"</table>");
+      current.textParts.push(rows.map(function(r){return r.join(" | ")}).join("\n"));
+      continue;
+    }
+    var quoteLine=line.match(/^>\s?(.*)$/);
+    if(quoteLine){flushPara();closeList();quote.push(quoteLine[1]);i++;continue}
+    flushQuote();
+    var bullet=line.match(/^(\s*)[-*+]\s+(?:\[([ xX])\]\s+)?(.*)$/);
+    var numbered=line.match(/^(\s*)\d+[.)]\s+(.*)$/);
+    if(bullet||numbered){
+      flushPara();
+      var wanted=numbered?"ol":"ul";
+      if(listType!==wanted){closeList();current.htmlParts.push("<"+wanted+">");listType=wanted}
+      var itemText=numbered?numbered[2]:bullet[3];
+      var indent=Math.floor(((numbered?numbered[1]:bullet[1])||"").length/2);
+      var check=bullet&&bullet[2]!==undefined
+        ?(bullet[2].toLowerCase()==="x"?"☑ ":"☐ "):"";
+      current.htmlParts.push('<li style="margin-left:'+(indent*1.4)+'em">'+
+        check+readerMdInline(itemText)+"</li>");
+      current.textParts.push(readerMdPlain(itemText));
+      i++;continue;
+    }
+    closeList();
+    if(!line.trim()){flushPara();i++;continue}
+    para.push(line.trim());i++;
+  }
+  flushAll();
+  var noteKeys=Object.keys(footnotes);
+  if(noteKeys.length){
+    var last=chapters[chapters.length-1];
+    last.htmlParts.push("<h2>Notas</h2>"+noteKeys.map(function(k){
+      return "<p><sup>["+esc(k)+"]</sup> "+readerMdInline(footnotes[k])+"</p>";
+    }).join(""));
+    last.textParts.push(noteKeys.map(function(k){return footnotes[k]}).join("\n"));
+  }
+  chapters=chapters.filter(function(c){return c.htmlParts.length||c.textParts.length});
+  if(!chapters.length)throw new Error("Markdown vazio ou sem texto legível.");
+  return{
+    title:frontTitle||title,author:"",format:"Markdown",kind:"chapters",
+    chapters:chapters.map(function(c){
+      return{title:c.title,html:c.htmlParts.join("\n")};
+    }),
+    text:chapters.map(function(c){return c.textParts.join("\n\n")}).join("\n\n"),
+    note:"HTML cru do Markdown é mostrado como texto, sem executar. Imagens externas não são baixadas."
+  };
+}
+
+function parseDocxReader(file,bytes){
+  return docxLoad(bytes).then(function(zip){
+    var paths=["word/document.xml","word/styles.xml","word/numbering.xml",
+      "word/_rels/document.xml.rels","word/footnotes.xml","word/endnotes.xml",
+      "docProps/core.xml"];
+    return Promise.all(paths.map(function(path){return zipText(zip,path)}))
+      .then(function(texts){
+        var rels=docxParseRels(texts[3]),imagesByRel={},jobs=[];
+        Object.keys(rels).forEach(function(rid){
+          var rel=rels[rid];
+          if(!/\/image$/.test(rel.type)||rel.mode==="External")return;
+          var path=docxResolveTarget(rel.target),entry=zip.file(path);
+          var mime=docxMimeFor(path);
+          if(!entry||!/^image\/(png|jpeg|gif|bmp|webp|svg\+xml)$/.test(mime)){
+            imagesByRel[rid]={omitted:true};return;
+          }
+          jobs.push(entry.async("blob").then(function(blob){
+            return new Promise(function(resolve){
+              var reader=new FileReader();
+              reader.onload=function(){
+                imagesByRel[rid]={name:path.split("/").pop(),dataUrl:reader.result,alt:""};
+                resolve();
+              };
+              reader.onerror=function(){imagesByRel[rid]={omitted:true};resolve()};
+              reader.readAsDataURL(new Blob([blob],{type:mime}));
+            });
+          }));
+        });
+        return Promise.all(jobs).then(function(){
+          var ctx={
+            styles:docxParseStyles(texts[1]),
+            numbering:docxParseNumbering(texts[2]),
+            rels:rels,imagesByRel:imagesByRel,
+            options:{images:true,notes:true,losses:true},
+            footnotes:docxParseNotes(texts[4],"footnote"),
+            endnotes:docxParseNotes(texts[5],"endnote"),
+            usedNotes:[],losses:{},listCounters:{},
+            counts:{paragraphs:0,headings:0,tables:0,listItems:0,quotes:0,links:0,images:0}
+          };
+          var names=Object.keys(zip.files);
+          var headers=names.filter(function(n){
+            return /^word\/(header|footer)\d*\.xml$/.test(n);
+          }).length;
+          if(headers)ctx.losses.headers={
+            label:"cabeçalhos/rodapés não incluídos",count:headers};
+          if(zip.file("word/comments.xml"))ctx.losses.comments={
+            label:"comentários do Word não incluídos",count:1};
+          var blocks=docxBlocksFromChildren(docxChildren(parseXml(texts[0])),ctx);
+          if(ctx.usedNotes.length){
+            var seen={},noteBlocks=[];
+            ctx.usedNotes.forEach(function(ref){
+              var key=ref.kind+ref.id;
+              if(seen[key])return;seen[key]=true;
+              var children=(ref.kind==="fn"?ctx.footnotes:ctx.endnotes)[ref.id]||[];
+              docxBlocksFromChildren(children,ctx).forEach(function(block){
+                noteBlocks.push(block);
+              });
+            });
+            if(noteBlocks.length){
+              blocks.push({kind:"heading",level:2,md:"## Notas",
+                html:"<h2>Notas</h2>",plain:"Notas"});
+              blocks=blocks.concat(noteBlocks);
+            }
+          }
+          var meta={title:"",author:""};
+          if(texts[6]){
+            var core=parseXml(texts[6]);
+            var titleEl=core.getElementsByTagNameNS(DC_NS,"title")[0];
+            var authorEl=core.getElementsByTagNameNS(DC_NS,"creator")[0];
+            meta.title=titleEl?titleEl.textContent.trim():"";
+            meta.author=authorEl?authorEl.textContent.trim():"";
+          }
+          var chapters=[],current=null;
+          function ensure(title){
+            if(!current){
+              current={title:title||meta.title||baseName(file.name),htmlParts:[],textParts:[]};
+              chapters.push(current);
+            }
+            return current;
+          }
+          ensure("");
+          var listType=null;
+          blocks.forEach(function(block){
+            if(block.kind==="heading"&&block.level===1&&
+                (current.htmlParts.length||current.textParts.length)){
+              current=null;ensure(block.plain);listType=null;
+            }
+            if(block.kind==="list"){
+              var wanted=block.ordered?"ol":"ul";
+              if(listType!==wanted){
+                if(listType)current.htmlParts.push("</"+listType+">");
+                current.htmlParts.push("<"+wanted+">");listType=wanted;
+              }
+              current.htmlParts.push(block.html.replace("<li>",
+                '<li style="margin-left:'+(block.indent*1.4)+'em">'));
+            }else{
+              if(listType){current.htmlParts.push("</"+listType+">");listType=null}
+              current.htmlParts.push(block.html);
+            }
+            if(block.plain)current.textParts.push(block.plain);
+          });
+          if(listType)current.htmlParts.push("</"+listType+">");
+          chapters=chapters.filter(function(c){
+            return c.htmlParts.length||c.textParts.length;
+          });
+          if(!chapters.length)
+            throw new Error("DOCX sem texto legível no corpo do documento.");
+          var losses=docxLossList(ctx);
+          return{
+            title:meta.title||baseName(file.name),author:meta.author,
+            format:"DOCX",kind:"chapters",
+            chapters:chapters.map(function(c){
+              return{title:c.title,html:c.htmlParts.join("\n")};
+            }),
+            text:chapters.map(function(c){
+              return c.textParts.join("\n\n");
+            }).join("\n\n"),
+            note:"Estrutura do Word simplificada para leitura."+
+              (losses.length?" Perdas: "+losses.join("; ")+".":"")
+          };
+        });
+      });
+  });
+}
+
+function readerDocExtractText(bytes){
+  function allowed(ch){
+    return /[A-Za-zÀ-ÿ0-9\s.,;:!?()[\]{}'"“”‘’\-–—\/\\@#%&*+=<>|]/.test(ch);
+  }
+  function runsFromText(text){
+    var runs=[],cur="";
+    for(var i=0;i<text.length;i++){
+      var ch=text[i];
+      if(allowed(ch))cur+=ch;
+      else{
+        if(cur.trim().length>=4)runs.push(cur);
+        cur="";
+      }
+    }
+    if(cur.trim().length>=4)runs.push(cur);
+    return runs;
+  }
+  function cleanRuns(runs){
+    var seen={},lines=[];
+    runs.forEach(function(run){
+      run.replace(/\r/g,"\n").split("\n").forEach(function(line){
+        line=line.replace(/\s+/g," ").trim();
+        if(line.length<3)return;
+        var letters=(line.match(/[A-Za-zÀ-ÿ]/g)||[]).length;
+        if(letters<3||letters/line.length<0.45)return;
+        if(/^(Microsoft Word|Normal|Default Paragraph Font|Table Normal|No List)$/i.test(line))return;
+        if(seen[line])return;
+        seen[line]=true;lines.push(line);
+      });
+    });
+    return lines.join("\n");
+  }
+  var utf16="";
+  try{utf16=new TextDecoder("utf-16le").decode(bytes)}catch(e){}
+  var ansi="";
+  try{ansi=new TextDecoder("windows-1252").decode(bytes)}catch(e){}
+  var candidates=[cleanRuns(runsFromText(utf16)),cleanRuns(runsFromText(ansi))];
+  candidates.sort(function(a,b){
+    return readerDocTextScore(b)-readerDocTextScore(a);
+  });
+  return candidates[0]||"";
+}
+function parseDocReader(file,bytes){
+  var isOle=bytes.length>=8&&bytes[0]===0xD0&&bytes[1]===0xCF&&
+    bytes[2]===0x11&&bytes[3]===0xE0;
+  var head=decodeTextBytes(bytes.slice(0,Math.min(bytes.length,64)));
+  if(/^\s*\{\\rtf/i.test(head)){
+    var rtf=parseRtf(file,bytes);
+    rtf.format="DOC (RTF disfarçado)";
+    rtf.note="O arquivo .doc era RTF por dentro; foi lido como RTF, sem executar nada.";
+    return rtf;
+  }
+  if(bytes.length>=2&&bytes[0]===0x50&&bytes[1]===0x4B){
+    return parseDocxReader(file,bytes).then(function(book){
+      book.format="DOC (DOCX disfarçado)";
+      book.note="O arquivo .doc era DOCX por dentro. "+(book.note||"");
+      return book;
+    });
+  }
+  if(!isOle)
+    throw new Error("Este .doc não parece o formato binário antigo do Word nem RTF/DOCX disfarçado. "+
+      "Abra no Word/LibreOffice e salve como .docx para ler com estrutura confiável.");
+  var text=readerDocExtractText(bytes);
+  if(readerDocTextScore(text)<180||text.replace(/\s/g,"").length<120)
+    throw new Error("Não consegui extrair texto confiável deste .doc antigo sem inventar conteúdo. "+
+      "Abra no Word/LibreOffice e salve como .docx; aí o leitor preserva títulos, listas e tabelas.");
+  var paras=text.split(/\n+/).map(function(p){return p.trim()}).filter(Boolean);
+  var html=paras.map(function(p){return "<p>"+esc(p)+"</p>"}).join("");
+  return{
+    title:baseName(file.name),author:"",format:"DOC antigo (texto extraído)",
+    kind:"chapters",
+    chapters:[{title:baseName(file.name),html:html}],
+    text:paras.join("\n\n"),
+    note:"Extração heurística e somente leitura do binário antigo: pode faltar trecho, vir ordem trocada ou sobrar lixo. "+
+      "Nenhuma macro foi executada. Para leitura confiável, salve como .docx."
+  };
+}
+
+function parseCssReader(file,bytes){
+  var css=decodeTextBytes(bytes).replace(/\r\n?/g,"\n");
+  var rules=(css.match(/\{/g)||[]).length;
+  var vars=(css.match(/--[a-z0-9-]+\s*:/gi)||[]).length;
+  var media=(css.match(/@media\b/gi)||[]).length;
+  var imports=(css.match(/@import\b/gi)||[]).length;
+  var summary="<h1>"+esc(baseName(file.name))+".css</h1>"+
+    "<p><strong>"+rules+"</strong> bloco(s) de regra · <strong>"+vars+
+    "</strong> variável(is) · <strong>"+media+"</strong> consulta(s) de mídia"+
+    (imports?" · <strong>"+imports+"</strong> importação(ões) externa(s), não carregada(s)":"")+
+    ".</p><p>O CSS é mostrado como código legível; ele não é aplicado a esta página.</p>";
+  return{
+    title:baseName(file.name),author:"",format:"CSS",kind:"chapters",
+    chapters:[{title:baseName(file.name)+".css",
+      html:summary+'<pre class="reader-code reader-css"><code>'+
+        readerCssHighlight(css)+"</code></pre>"}],
+    text:css,
+    note:"Destaque simples de sintaxe; @import e url() externos não são baixados nem aplicados."
+  };
+}
+
+function parseSvgReader(file,bytes){
+  var raw=decodeTextBytes(bytes);
+  var doc=new DOMParser().parseFromString(raw,"image/svg+xml");
+  if(doc.querySelector("parsererror")||!doc.documentElement||
+      doc.documentElement.localName!=="svg")
+    throw new Error("Este arquivo não parece um SVG válido.");
+  var svg=doc.documentElement.cloneNode(true);
+  var removed=0;
+  Array.prototype.slice.call(svg.querySelectorAll(
+    "script,foreignObject,iframe,object,embed,link,meta,base,style,"+
+    "animate,animateTransform,animateMotion,set,handler,listener"
+  )).forEach(function(el){removed++;el.remove()});
+  Array.prototype.slice.call(svg.querySelectorAll("*")).concat([svg])
+    .forEach(function(el){
+      Array.prototype.slice.call(el.attributes||[]).forEach(function(attr){
+        var name=attr.name.toLowerCase(),value=attr.value||"";
+        var href=name==="href"||name==="xlink:href";
+        if(name.indexOf("on")===0||
+            (name==="style"&&/(url\s*\(|expression|javascript:)/i.test(value))||
+            (href&&!/^#/.test(value)&&
+             !/^data:image\/(png|jpeg|gif|webp);base64,/i.test(value))){
+          removed++;el.removeAttribute(attr.name);
+        }
+      });
+    });
+  svg.setAttribute("class","reader-svg");
+  svg.setAttribute("role","img");
+  if(!svg.getAttribute("aria-label"))
+    svg.setAttribute("aria-label","Imagem SVG "+baseName(file.name));
+  var texts=Array.prototype.map.call(svg.querySelectorAll("text,title,desc"),
+    function(el){return (el.textContent||"").replace(/\s+/g," ").trim()})
+    .filter(Boolean);
+  var safeSvg=new XMLSerializer().serializeToString(svg);
+  var html="<h1>"+esc(baseName(file.name))+".svg</h1>"+
+    '<div class="reader-svg-wrap">'+safeSvg+"</div>"+
+    (texts.length?"<h2>Texto dentro do SVG</h2>"+texts.map(function(t){
+      return "<p>"+esc(t)+"</p>";
+    }).join(""):"<p>Sem texto embutido no SVG.</p>")+
+    "<h2>Código original</h2>"+
+    '<pre class="reader-code"><code>'+esc(raw)+"</code></pre>";
+  return{
+    title:baseName(file.name),author:"",format:"SVG",kind:"chapters",
+    chapters:[{title:baseName(file.name)+".svg",html:html}],
+    text:(texts.join("\n")+"\n\n"+raw).trim(),
+    note:"SVG sanitizado para leitura: scripts, eventos, animações e links/imagens externos removidos"+
+      (removed?" ("+removed+" item(ns))":"")+". O código original aparece só como texto."
+  };
 }
 /* ----- TXT / LST / HTML / XML / CSV ----- */
 function parsePlainText(file,bytes,ext){

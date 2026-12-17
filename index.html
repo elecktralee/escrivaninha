@@ -33,6 +33,7 @@
     <div class="wrap ribbon-in">
       <div class="ribbon-group" role="group" aria-label="Converter">
         <button type="button" data-open-tool="md"><span class="ric">MD</span>PDF → Markdown</button>
+        <button type="button" data-open-tool="docxmd"><span class="ric">DOC</span>DOCX → Markdown</button>
         <button type="button" data-open-tool="ocr"><span class="ric">OCR</span>Texto de imagem</button>
       </div>
       <div class="ribbon-group" role="group" aria-label="Páginas">
@@ -83,7 +84,7 @@
       <div class="hero-top">
         <div class="doc-head">
           <h1>Converter, editar, ler e formatar — <em>sem sair desta mesa.</em></h1>
-          <p class="lede">A Escrivaninha reúne as ferramentas de documento que você usa no estudo e na pesquisa: PDF vira Markdown conferível lado a lado, imagem vira texto, páginas se juntam e se organizam, livro abre para ler e texto sai formatado no manual certo.</p>
+          <p class="lede">A Escrivaninha reúne as ferramentas de documento que você usa no estudo e na pesquisa: PDF e DOCX viram Markdown conferível lado a lado, imagem vira texto, páginas se juntam e se organizam, livro abre para ler e texto sai formatado no manual certo.</p>
           <div class="perks">
             <span>Arquivo fica no seu aparelho</span>
             <span>Sem conta</span>
@@ -104,7 +105,7 @@
               <span class="gs-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
             </div>
             <a class="gs-book b-green" href="#converterCard"><span class="gs-cover">MD</span><span class="gs-meta"><small>Converter</small><strong>PDF para Markdown</strong><span>original e resultado lado a lado</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
-            <a class="gs-book b-pink" href="#ferramentas"><span class="gs-cover">LER</span><span class="gs-meta"><small>Leitura</small><strong>Ler e-book e documento</strong><span>EPUB, MOBI, DjVu, PAGES e mais</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
+            <a class="gs-book b-pink" href="#ferramentas"><span class="gs-cover">LER</span><span class="gs-meta"><small>Leitura</small><strong>Ler e-book e documento</strong><span>PDF, MD, DOCX, CSS, SVG, EPUB e mais</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
             <a class="gs-book b-cyan" href="#formatacao"><span class="gs-cover">¶</span><span class="gs-meta"><small>Formatação</small><strong>Texto e referências</strong><span>APA 7, ABNT, Vancouver e DOI</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
             <a class="gs-book b-beige" href="#ocr-info"><span class="gs-cover">OCR</span><span class="gs-meta"><small>Imagem</small><strong>Texto de foto e print</strong><span>escaneado vira texto editável</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
             <div class="gs-foot"><a class="gs-white" href="#converterCard">▶&ensp;Abrir</a><a class="gs-ghost" href="#ferramentas">⬇&ensp;Ferramentas</a><span class="gs-more" aria-hidden="true">···</span><span class="gs-arrows" aria-hidden="true"><i>‹</i><i>›</i></span></div>
@@ -119,6 +120,7 @@
           <span class="fname">documento — conversão</span>
           <div class="tabs" role="tablist" aria-label="Modo de conversão">
             <button role="tab" id="tabPdf" aria-selected="true">PDF → Markdown</button>
+            <button role="tab" id="tabDocx" aria-selected="false">DOCX → Markdown</button>
             <button role="tab" id="tabOcr" aria-selected="false">OCR · texto de imagem</button>
           </div>
         </div>
@@ -138,6 +140,13 @@
               <label class="pill"><input type="checkbox" id="optTitles" checked> Títulos automáticos</label>
               <label class="pill"><input type="checkbox" id="optImages" checked> Imagens separadas</label>
               <label class="pill"><input type="checkbox" id="optPages" checked> Marcador de página</label>
+            </div>
+
+            <div class="options" id="docxOptions" hidden>
+              <span class="opt-label">Opções:</span>
+              <label class="pill"><input type="checkbox" id="docxOptImages" checked> Imagens separadas</label>
+              <label class="pill"><input type="checkbox" id="docxOptNotes" checked> Notas de rodapé/fim</label>
+              <label class="pill"><input type="checkbox" id="docxOptLosses" checked> Avisar perdas no fim</label>
             </div>
 
             <div class="options" id="ocrOptions" hidden>
@@ -325,7 +334,7 @@
         <span id="toolSearchCount"></span>
       </div>
       <div id="toolGrid"></div>
-      <p class="check-note"><strong>Conferido com arquivos de teste:</strong> conversão e OCR em artigo e foto de tela; juntar, dividir, comprimir, organizar, editar, assinar e comparar em PDF/DOCX; formatação nos manuais com referência por DOI; e o leitor abrindo EPUB, MOBI, AZW3, DjVu (livro de 71 páginas, livro colorido de 62 e página gigante, com imagem e texto decodificados), FB2, TXT, RTF, ODT, PAGES novo pelo conteúdo interno (também sem prévia, com Index.zip e em pasta), HTML, CSV, XML, LST e quadrinhos. Livro com DRM (EPUB de loja/LCP, MOBI/AZW3 da Amazon, KFX) e PAGES com senha são detectados e explicados — DRM não é removido aqui. Mesmo assim, confira o primeiro resultado no seu arquivo de verdade antes de enviar para alguém.</p>
+      <p class="check-note"><strong>Conferido com arquivos de teste:</strong> conversão PDF/DOCX para Markdown e OCR em artigo e foto de tela; juntar, dividir, comprimir, organizar, editar, assinar e comparar em PDF/DOCX; formatação nos manuais com referência por DOI; e o leitor abrindo PDF por página/capítulo, Markdown, DOCX/DOC, CSS, SVG, EPUB, MOBI, AZW3, DjVu (livro de 71 páginas, livro colorido de 62 e página gigante, com imagem e texto decodificados), FB2, TXT, RTF, ODT, PAGES novo pelo conteúdo interno (também sem prévia, com Index.zip e em pasta), HTML, CSV, XML, LST e quadrinhos. Livro com DRM (EPUB de loja/LCP, MOBI/AZW3 da Amazon, KFX) e PAGES com senha são detectados e explicados — DRM não é removido aqui. Mesmo assim, confira o primeiro resultado no seu arquivo de verdade antes de enviar para alguém.</p>
 
       <div class="tool-panel" id="toolPanel">
         <h3 id="toolTitle"></h3>
@@ -576,6 +585,8 @@
         <p>Tabelas simples, com colunas bem separadas, viram tabela Markdown. Tabelas complexas e fórmulas podem sair como texto corrido — nesses casos, a imagem da página ou da figura extraída é a referência segura. Confira números sempre no original. Para montar ou corrigir uma fórmula, use o <a href="#formulas">editor visual de fórmulas</a> aqui da frente: escolha o modelo, preencha os campos como no papel, confira a prévia grande e copie com ou sem $$…$$ ou baixe o .tex — o código fica escondido, só para copiar/exportar. A prévia usa a biblioteca KaTeX por CDN; sem rede, ela mostra o código LaTeX legível e copiar/baixar continuam funcionando.</p></details>
       <details class="faq"><summary>Por que baixar .zip em vez de só .md?</summary>
         <p>Porque as imagens vão em arquivos separados, numa pasta <span class="mono">images/</span>. O .md fica leve (só texto e links para as imagens) e quem recebe só abre a imagem se precisar dela. Baixando só o .md, os links de imagem apontam para arquivos que não foram junto.</p></details>
+      <details class="faq"><summary>DOCX para Markdown preserva o quê?</summary>
+        <p>Preserva a estrutura do corpo do Word atual (.docx): títulos, parágrafos, negrito/itálico, listas, links, tabelas, citações, notas de rodapé/fim e imagens separadas para baixar em .zip. Fonte, cor, margens e paginação não vão para o Markdown. Equações, caixas de texto/formas, comentários, cabeçalho/rodapé e células mescladas são declarados como perda/simplificação no painel do original e, se a opção estiver ligada, no fim do resultado. Arquivo .doc antigo não abre: salve como .docx antes.</p></details>
       <details class="faq"><summary>O OCR acerta sempre?</summary>
         <p>Não. OCR confunde letras parecidas, perde acento e pode trocar números. Foto torta, escura ou borrada piora bastante: fotografe reto, com boa luz e a página inteira no quadro. A leitura reforçada (ligada por padrão) lê foto e print duas vezes, com nitidez forte na segunda, endireita imagem torta e fica com a leitura mais confiável — mas não faz milagre em foto de tela com brilho: print direto da tela, recortado na parte do texto, sai muito melhor. Se o texto saiu embaralhado, confira também o idioma (português + inglês é o padrão); a leitura “Print / texto espalhado” só vale quando a automática mistura a ordem dos blocos. A confiança média aparece junto do resultado: abaixo de 78%, confira palavra por palavra. Revise antes de citar qualquer trecho.</p></details>
       <details class="faq"><summary>PDF com senha funciona?</summary>
@@ -593,7 +604,7 @@
       <details class="faq"><summary>Formatação: APA 7 é sempre o padrão? E revista específica?</summary>
         <p>Sem revista-alvo nem outro formato pedido, sim: APA 7 é o padrão. Citando uma revista, confira as instruções oficiais dela (fonte, margens, espaçamento, limite de palavras e estilo de referência mudam de revista para revista) e ajuste em “Revista / manual próprio” — esta página não inventa norma de revista sem conferir a fonte. Referência pelo DOI busca os metadados no Crossref/DataCite e indica a fonte em cada uma; quando não dá para buscar, ela entra marcada como não verificada. Metadado de editora também erra: confira autor, ano e título antes de enviar.</p></details>
       <details class="faq"><summary>O leitor abre qualquer e-book? E livro com DRM?</summary>
-        <p>Abre EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML/HTM, CSV, XML, LST e quadrinhos CBZ, CBR, CBT e CB7, tudo no navegador. Livro com DRM (comprado na Amazon, por exemplo) não abre — e isso não tem conserto dentro da ferramenta: DRM é justamente a trava que impede ler fora do aplicativo da loja, e removê-la não é algo que esta página faça. O leitor detecta o DRM e avisa; a saída é ler no aplicativo da loja ou baixar a cópia sem DRM quando a loja/editora oferece essa opção na biblioteca. No DjVu, a imagem de cada página e o texto comprimido são decodificados no navegador (motor baixado na primeira vez); no PAGES novo, o texto é lido do conteúdo interno do arquivo, mesmo sem prévia gravada. KFX, o formato atual do Kindle, também é detectado e explicado. Limites que continuam: MOBI/AZW3 com compressão Huff/CDIC, DjVu indireto (páginas em arquivos separados), PAGES com senha e o visual da editora no EPUB simplificado para leitura. A lista completa por formato fica na própria ferramenta, em “Limites de cada formato neste leitor”.</p></details>
+        <p>Abre PDF, Markdown, DOCX, DOC antigo, CSS, SVG, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML/HTM, CSV, XML, LST e quadrinhos CBZ, CBR, CBT e CB7, tudo no navegador. No PDF, o texto é extraído página a página (com sumário interno, vira capítulos simples), com painel, anotações e voz; PDF com senha pede a senha no navegador, e PDF escaneado aparece como imagem da página com aviso para usar OCR. Markdown não executa HTML cru; DOC antigo é extração heurística sem macro e pode pedir salvar como DOCX; CSS não é aplicado; SVG é sanitizado sem script/eventos/links externos. Livro com DRM (comprado na Amazon, por exemplo) não abre — e isso não tem conserto dentro da ferramenta: DRM é justamente a trava que impede ler fora do aplicativo da loja, e removê-la não é algo que esta página faça. O leitor detecta o DRM e avisa; a saída é ler no aplicativo da loja ou baixar a cópia sem DRM quando a loja/editora oferece essa opção na biblioteca. No DjVu, a imagem de cada página e o texto comprimido são decodificados no navegador (motor baixado na primeira vez); no PAGES novo, o texto é lido do conteúdo interno do arquivo, mesmo sem prévia gravada. KFX, o formato atual do Kindle, também é detectado e explicado. Limites que continuam: MOBI/AZW3 com compressão Huff/CDIC, DjVu indireto (páginas em arquivos separados), PAGES com senha e o visual da editora no EPUB simplificado para leitura. A lista completa por formato fica na própria ferramenta, em “Limites de cada formato neste leitor”.</p></details>
 
     </section>
   </div>
