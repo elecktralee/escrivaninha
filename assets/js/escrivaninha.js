@@ -3536,8 +3536,8 @@ function loadReaderSample(){
         "<p>Selecione uma palavra, como <strong>casa</strong> ou <strong>leitura</strong>, e abra a aba "+
         "Dicionário para consultar o significado. Selecione um trecho maior e guarde um comentário "+
         "ou uma anotação com as suas palavras.</p>"+
-        "<p>No celular, o painel fica logo abaixo do texto. O botão Modo leitura limpa a tela "+
-        "e deixa só o livro, com o painel abrindo por cima quando você tocar em Painel.</p>"},
+        "<p>No celular, o livro abre em tela cheia. O botão do lápis abre o painel "+
+        "por cima do texto.</p>"},
       {title:"Ouvir o capítulo",html:"<h1>Ouvir o capítulo</h1>"+
         "<p>Toque em Ouvir e a voz do aparelho lê este capítulo em voz alta. "+
         "Dá para pausar, continuar, parar, mudar a velocidade e escolher a voz.</p>"+
@@ -6518,4 +6518,49 @@ $("sampleBtn").addEventListener("click",function(){
   updateStats(state.statsExtra);
   setStatus("Exemplo carregado. Agora solte um PDF seu na caixa acima para converter de verdade.");
 });
+/* ---------- leitura em tela cheia no celular ---------- */
+(function(){
+  var phone=window.matchMedia("(max-width:640px)"),home=null,original=renderReader;
+  function exit(){
+    var area=$("orgArea");
+    if(!home)return;
+    stopReaderVoice();
+    home.parentNode.insertBefore(area,home);home.remove();home=null;
+    area.classList.remove("reading-full","reading-opts");
+    document.body.classList.remove("is-reading");
+    area.scrollIntoView({block:"start"});
+  }
+  function button(label,aria,fn){
+    var b=document.createElement("button");
+    b.type="button";b.className="btn";b.textContent=label;b.setAttribute("aria-label",aria);b.onclick=fn;
+    return b;
+  }
+  renderReader=function(){
+    original();
+    var area=$("orgArea");
+    if(!readerState.book){exit();return}
+    if(!phone.matches)return;
+    if(!home){
+      home=document.createComment("orgArea");
+      area.parentNode.insertBefore(home,area);
+      document.body.appendChild(area);
+    }
+    area.classList.add("reading-full");
+    document.body.classList.add("is-reading");
+    $("readerShell").classList.add("focus");
+    var top=document.createElement("div");top.className="reading-top";
+    var title=document.createElement("strong");title.textContent=readerState.book.title||"Sem título";
+    top.appendChild(button("←","Voltar para as ferramentas",exit));
+    top.appendChild(title);
+    top.appendChild(button("Aa","Letra, sumário e voz",function(){area.classList.toggle("reading-opts")}));
+    top.appendChild(button("✎","Comentários e anotações",function(){$("readerPanelBtn").click()}));
+    area.insertBefore(top,area.firstChild);
+    var bottom=document.createElement("div");bottom.className="reading-bottom";
+    bottom.appendChild(button("← Anterior","Capítulo anterior",function(){$("readerPrev").click()}));
+    bottom.appendChild($("readerPos"));
+    bottom.appendChild(button("Próximo →","Próximo capítulo",function(){$("readerNext").click()}));
+    area.appendChild(bottom);
+  };
+})();
+
 })();
