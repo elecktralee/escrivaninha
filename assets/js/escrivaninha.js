@@ -6614,4 +6614,169 @@ $("sampleBtn").addEventListener("click",function(){
   };
 })();
 
+
+/* ---------- guardar no aparelho: livro, posição, marcas, notas; cópia em arquivo ---------- */
+(function(){
+  var dbp=new Promise(function(ok,no){
+    var r=indexedDB.open("escrivaninha",1);
+    r.onupgradeneeded=function(){r.result.createObjectStore("livros");r.result.createObjectStore("arquivos")};
+    r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)};
+  });
+  function run(store,mode,fn){
+    return dbp.then(function(db){return new Promise(function(ok,no){
+      var t=db.transaction(store,mode),req=fn(t.objectStore(store));
+      t.oncomplete=function(){ok(req&&req.result)};t.onerror=t.onabort=function(){no(t.error)};
+    })});
+  }
+  function get(s,k){return run(s,"readonly",function(o){return o.get(k)})}
+  function put(s,k,v){return run(s,"readwrite",function(o){return o.put(v,k)})}
+  function warn(){setToolStatus("Não consegui guardar neste navegador (aba anônima ou sem espaço). Baixe uma cópia antes de fechar.",true)}
+
+  var pending=null,marks=[];
+  function keyOf(){return readerState.book&&readerState.book.saveKey}
+  function snapshot(){
+    var b=readerState.book;
+    return {title:b.title||"",idx:readerState.idx,font:readerState.font,comments:readerState.comments,
+      notes:readerState.notes,todos:readerState.todos,marks:marks,when:Date.now()};
+  }
+  function save(){if(keyOf())put("livros",keyOf(),snapshot()).catch(warn)}
+  function apply(d){
+    d=d||{};
+    readerState.idx=d.idx||0;readerState.font=d.font||readerState.font;
+    readerState.comments=d.comments||[];readerState.notes=d.notes||[];readerState.todos=d.todos||[];
+    marks=d.marks||[];
+  }
+
+  var load0=loadReader;
+  loadReader=function(file){
+    var key=file.name+"|"+file.size;
+    hideResume();
+    get("livros",key).catch(function(){return null}).then(function(d){
+      pending={key:key,data:d};
+      put("arquivos","ultimo",{name:file.name,type:file.type,blob:file,key:key}).catch(warn);
+      load0(file);
+    });
+  };
+  var sample0=loadReaderSample;
+  loadReaderSample=function(){
+    hideResume();
+    get("livros","exemplo").catch(function(){return null}).then(function(d){
+      pending={key:"exemplo",data:d};sample0();
+    });
+  };
+
+  function paint(){
+    var c=$("readerContent");
+    if(!c||!window.Highlight||!CSS.highlights)return;
+    var ranges=[];
+    marks.filter(function(m){return m.idx===readerState.idx}).forEach(function(m){
+      var w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT),n,seen=0,r=document.createRange(),started=false;
+      while((n=w.nextNode())){
+        var end=seen+n.data.length;
+        if(!started&&m.start<end){r.setStart(n,m.start-seen);started=true}
+        if(started&&m.end<=end){r.setEnd(n,m.end-seen);ranges.push(r);break}
+        seen=end;
+      }
+    });
+    if(ranges.length)CSS.highlights.set("marcado",new (Function.prototype.bind.apply(Highlight,[null].concat(ranges)))());
+    else CSS.highlights.delete("marcado");
+  }
+  function selectedSpan(){
+    var c=$("readerContent"),s=window.getSelection();
+    if(!c||!s.rangeCount||s.isCollapsed)return null;
+    var r=s.getRangeAt(0);
+    if(!c.contains(r.startContainer)||!c.contains(r.endContainer))return null;
+    var pre=document.createRange();pre.selectNodeContents(c);pre.setEnd(r.startContainer,r.startOffset);
+    var start=pre.toString().length,text=r.toString();
+    return text.trim()?{idx:readerState.idx,start:start,end:start+text.length,text:text.replace(/\s+/g," ").trim()}:null;
+  }
+  function renderMarks(){
+    var ul=$("markList");if(!ul)return;
+    ul.innerHTML=marks.length?marks.map(function(m,i){
+      return '<li><button type="button" class="del" data-mark="'+i+'" aria-label="Apagar marca">×</button>'+
+        '<small>'+esc(m.where)+'</small><span class="reader-quote" style="display:block">“'+esc(m.text)+'”</span></li>';
+    }).join(""):'<li><small>Nenhum trecho marcado</small>Selecione no texto e toque em Marcar.</li>';
+  }
+
+  var markBtn=document.createElement("button");
+  markBtn.type="button";markBtn.id="markBtn";markBtn.className="btn primary";markBtn.textContent="🖍 Marcar";markBtn.hidden=true;
+  document.body.appendChild(markBtn);
+  var span=null;
+  document.addEventListener("selectionchange",function(){
+    var s=selectedSpan();if(s)span=s;
+    markBtn.hidden=!s;
+  });
+  markBtn.addEventListener("pointerdown",function(e){e.preventDefault()});
+  markBtn.onclick=function(){
+    if(!span)return;
+    span.where=readerChapterLabel();marks.unshift(span);span=null;
+    window.getSelection().removeAllRanges();markBtn.hidden=true;
+    paint();renderMarks();save();
+  };
+
+  function download(){
+    run("livros","readonly",function(o){
+      var out={};o.openCursor().onsuccess=function(e){var c=e.target.result;if(c){out[c.key]=c.value;c.continue()}};
+      return {result:out};
+    }).catch(function(){var o={};if(keyOf())o[keyOf()]=snapshot();return o}).then(function(books){
+      if(keyOf())books[keyOf()]=snapshot();
+      downloadBlob(new Blob([JSON.stringify({app:"escrivaninha",versao:1,livros:books},null,1)],{type:"application/json"}),
+        "escrivaninha-copia-"+new Date().toISOString().slice(0,10)+".json");
+    });
+  }
+  function restore(file){
+    file.text().then(function(t){
+      var d=JSON.parse(t);
+      if(!d||d.app!=="escrivaninha"||!d.livros)throw 0;
+      var keys=Object.keys(d.livros);
+      if(!confirm("Restaurar a cópia de "+keys.length+" livro(s)? O que estiver guardado desses livros será substituído."))return;
+      return Promise.all(keys.map(function(k){return put("livros",k,d.livros[k])})).then(function(){
+        var k=keyOf();
+        if(k&&d.livros[k]){apply(d.livros[k]);renderReaderLists();renderMarks();showReaderChapter(readerState.idx)}
+        setToolStatus("Cópia restaurada: "+keys.length+" livro(s).");
+      });
+    }).catch(function(){setToolStatus("Esse arquivo não é uma cópia da Escrivaninha.",true)});
+  }
+
+  var render0=renderReader;
+  renderReader=function(){
+    var b=readerState.book;
+    if(b&&pending){b.saveKey=pending.key;marks=[];apply(pending.data);pending=null}
+    render0.apply(this,arguments);
+    if(!readerState.book)return;
+    var panel=document.querySelector('[data-rpanel="notes"]');
+    panel.insertAdjacentHTML("beforeend",'<h4>Trechos marcados</h4><ul class="reader-list" id="markList"></ul>'+
+      '<h4>Cópia de segurança</h4><p>Tudo fica guardado só neste aparelho. A cópia leva marcas e notas, não o arquivo do livro.</p>'+
+      '<div class="row"><button type="button" class="btn" id="backupDown">Baixar cópia</button>'+
+      '<label class="btn">Restaurar cópia<input type="file" id="backupUp" accept=".json,application/json" hidden></label></div>');
+    $("backupDown").onclick=download;
+    $("backupUp").onchange=function(){if(this.files[0])restore(this.files[0]);this.value=""};
+    $("markList").onclick=function(e){
+      var i=e.target.getAttribute("data-mark");if(i===null)return;
+      marks.splice(+i,1);paint();renderMarks();save();
+    };
+    new MutationObserver(paint).observe($("readerContent"),{childList:true});
+    paint();renderMarks();save();
+  };
+  var show0=showReaderChapter;
+  showReaderChapter=function(i){show0(i);paint();save()};
+  var lists0=renderReaderLists;
+  renderReaderLists=function(){lists0();save()};
+  var font0=applyReaderFont;
+  applyReaderFont=function(){font0();save()};
+
+  var resume=null;
+  function hideResume(){if(resume){resume.remove();resume=null}}
+  get("arquivos","ultimo").then(function(f){
+    if(!f||readerState.book)return;
+    resume=document.createElement("button");
+    resume.type="button";resume.id="resumeBtn";resume.className="btn primary";
+    resume.textContent="Continuar lendo: "+f.name;
+    resume.onclick=function(){
+      selectTool("reader");
+      loadReader(new File([f.blob],f.name,{type:f.type}));
+    };
+    document.body.appendChild(resume);
+  }).catch(function(){});
+})();
 })();
