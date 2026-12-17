@@ -1426,3 +1426,16 @@ body.is-reading > *:not(#orgArea):not(script):not(.modal-back):not(#markBar):not
 .shelf-grid .cover{display:block;width:100%;aspect-ratio:2/3;padding:8px;border:0;border-radius:6px;color:#fff;font:600 13px/1.3 Georgia,serif;text-align:left;overflow:hidden;cursor:pointer;overflow-wrap:anywhere}
 .reader-list details,.reader-panel details label{display:block}
 @media (max-width:640px){#resumeBtn{bottom:calc(96px + env(safe-area-inset-bottom));font-size:13px}}
+
+/* quadrinhos */
+body.is-comic .voice-bar,body.is-comic .reading-player{display:none!important}
+.comic-bar{display:flex;gap:8px;justify-content:center;padding:6px}
+.comic-bar .btn[aria-pressed="true"]{background:#1967d2;color:#fff}
+body.is-comic #readerContent{touch-action:pan-y;user-select:none}
+body.is-comic #readerContent.zoomed{touch-action:auto;overflow:auto;max-height:80vh;cursor:zoom-out}
+#readerContent.zoomed .reader-page-img{width:250%;max-width:none}
+#readerContent.dupla{display:flex;align-items:flex-start;gap:4px}
+#readerContent.dupla .reader-page-img{width:50%;min-width:0}
+#readerContent.dupla.manga{flex-direction:row-reverse}
+#readerContent.dupla.zoomed .reader-page-img{width:125%;flex:none}
+@media (max-width:899px){.comic-bar .only-wide{display:none}}

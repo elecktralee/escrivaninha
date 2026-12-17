@@ -7228,4 +7228,78 @@ $("sampleBtn").addEventListener("click",function(){
   TOOL_CFG.reader.accept=".docx,.doc,"+TOOL_CFG.reader.accept;
   TOOL_CFG.reader.dropSub="DOCX · DOC · "+TOOL_CFG.reader.dropSub;
 })();
+
+/* ---------- quadrinhos: deslizar, zoom, modo mangá, páginas lado a lado ---------- */
+(function(){
+  function get(k){try{return localStorage.getItem("esc."+k)==="1"}catch(e){return false}}
+  function set(k,v){try{localStorage.setItem("esc."+k,v?"1":"0")}catch(e){}}
+  var manga=get("manga"),dupla=get("dupla");
+  function isComic(){var b=readerState.book;return !!(b&&b.chapters[0]&&b.chapters[0].html&&b.chapters[0].html.indexOf("reader-page-img")>=0)}
+  function two(){return dupla&&window.innerWidth>=900}
+  function go(dir){
+    var i=readerState.idx+dir*(two()?2:1),last=readerState.book.chapters.length-1;
+    if(i>last&&dir>0)return;
+    showReaderChapter(Math.max(0,i));
+  }
+  var show0=showReaderChapter;
+  showReaderChapter=function(i){
+    show0.apply(this,arguments);
+    if(!isComic())return;
+    var c=$("readerContent"),ch=readerState.book.chapters,n=readerState.idx;
+    c.classList.remove("zoomed");
+    c.classList.toggle("dupla",two()&&n+1<ch.length);
+    c.classList.toggle("manga",manga);
+    if(two()&&n+1<ch.length){
+      c.insertAdjacentHTML("beforeend",ch[n+1].html);
+      $("readerPos").textContent="Páginas "+(n+1)+"–"+(n+2)+" de "+ch.length;
+      $("readerNext").disabled=n+2>=ch.length;
+    }
+    c.scrollTop=0;
+  };
+  function toggle(label,on,fn){
+    var b=document.createElement("button");b.type="button";b.className="btn comic-opt";b.textContent=label;
+    b.setAttribute("aria-pressed",on);b.onclick=function(){var v=fn();b.setAttribute("aria-pressed",v);showReaderChapter(readerState.idx)};
+    return b;
+  }
+  var render0=renderReader;
+  renderReader=function(){
+    render0.apply(this,arguments);
+    var comic=isComic();
+    document.body.classList.toggle("is-comic",comic);
+    if(!comic)return;
+    $("readerPrev").onclick=function(){go(-1)};
+    $("readerNext").onclick=function(){go(1)};
+    var bar=document.createElement("div");bar.className="comic-bar";
+    bar.appendChild(toggle("Modo mangá",manga,function(){manga=!manga;set("manga",manga);return manga}));
+    bar.appendChild(toggle("Duas páginas",dupla,function(){dupla=!dupla;set("dupla",dupla);return dupla})).classList.add("only-wide");
+    var shell=$("readerShell");shell.parentNode.insertBefore(bar,shell);
+    var c=$("readerContent"),x=null,y=0,tap=0;
+    c.addEventListener("pointerdown",function(e){x=e.isPrimary?e.clientX:null;y=e.clientY});
+    c.addEventListener("pointercancel",function(){x=null});
+    c.addEventListener("pointerup",function(e){
+      if(x===null)return;
+      var dx=e.clientX-x,dy=e.clientY-y;x=null;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){
+        if(!c.classList.contains("zoomed"))go((dx<0?1:-1)*(manga?-1:1));
+        return;
+      }
+      if(Math.abs(dx)<10&&Math.abs(dy)<10){
+        if(e.timeStamp-tap<350){
+          var r=c.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+          c.classList.toggle("zoomed");
+          if(c.classList.contains("zoomed")){c.scrollLeft=(c.scrollWidth-c.clientWidth)*fx;c.scrollTop=(c.scrollHeight-c.clientHeight)*fy}
+          tap=0;
+        }else tap=e.timeStamp;
+      }
+    });
+    c.addEventListener("dragstart",function(e){e.preventDefault()});
+    showReaderChapter(readerState.idx);
+  };
+  document.addEventListener("keydown",function(e){
+    var c=$("readerContent");
+    if(!c||c.offsetParent===null||!isComic()||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    if(e.key==="ArrowRight")go(manga?-1:1);
+    else if(e.key==="ArrowLeft")go(manga?1:-1);
+  });
+})();
 })();
