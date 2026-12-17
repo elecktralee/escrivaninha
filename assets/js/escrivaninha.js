@@ -1237,6 +1237,8 @@ var TOOLS=[
   desc:"PDF, DOCX e Markdown lado a lado: o que entrou, o que saiu."},
  {id:"format",cat:"Ler e formatar",icon:"¶",color:"#2e6b4f",title:"Formatar texto e referências",
   desc:"Cole o texto, escolha o manual (APA 7 padrão), referência por DOI e exporte."},
+ {id:"latex",cat:"Ler e formatar",icon:"Σ",color:"#6b4fa1",title:"Editor de fórmulas LaTeX",
+  desc:"Escolha o modelo, preencha os campos como no papel e veja a prévia grande. Código LaTeX só para copiar/baixar."},
  {id:"pdfjpg",cat:"Converter",icon:"JPG",color:"#a03d63",title:"PDF para JPG",
   desc:"Cada página vira uma imagem JPG, baixada em .zip."},
  {id:"imgpdf",cat:"Converter",icon:"PDF",color:"#6b4fa1",title:"JPG/PNG para PDF",
@@ -1345,6 +1347,13 @@ function selectTool(id,btn){
   if(id==="format"){
     $("toolPanel").classList.remove("show");
     $("formatacao").scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  if(id==="latex"){
+    $("toolPanel").classList.remove("show");
+    var calm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("formulas").scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
+    setTimeout(function(){var f=document.querySelector("#latexFields input");if(f)f.focus({preventScroll:true})},calm?50:450);
     return;
   }
   if(id==="md"||id==="ocr"){
@@ -1501,7 +1510,7 @@ function addToolFiles(fileList){
     if(id==="merge"||id==="split"||id==="compress"||id==="removepages"||id==="pagenum"||id==="sign")
       return isPdfFile(f)||isDocxFile(f);
     if(id==="reader")
-      return /\.(docx|doc|pdf|epub|mobi|azw3|azw|kfx|azw8|prc|djvu|djv|fb2|txt|rtf|odt|pages|html|htm|csv|xml|lst|cbz|cbr|cbt|cb7)$/i.test(f.name);
+      return /\.(epub|mobi|azw3|azw|kfx|azw8|prc|djvu|djv|fb2|txt|rtf|odt|pages|html|htm|csv|xml|lst|cbz|cbr|cbt|cb7)$/i.test(f.name);
     return isPdfFile(f);
   }
   var valid=incoming.filter(accepted);
@@ -3388,7 +3397,7 @@ function runEditSave(files){
    EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML/HTM, CSV, XML,
    LST, CBZ, CBR, CBT e CB7, tudo no navegador. Os limites de cada formato
    ficam declarados no painel (renderToolOpts) e nas mensagens de erro. */
-var readerState={book:null,idx:0,font:100,urls:[],tab:"info",comments:[],notes:[],todos:[],selection:"",voiceList:[],vocab:[],cite:{},voiceAdvance:false,voice:{playing:false,paused:false,chunks:[],pos:0}};
+var readerState={book:null,idx:0,font:100,urls:[],tab:"info",comments:[],notes:[],todos:[],selection:"",voiceList:[],voiceAdvance:false,voice:{playing:false,paused:false,chunks:[],pos:0}};
 function readerExt(name){
   var m=/\.([a-z0-9]+)$/i.exec(name||"");
   return m?m[1].toLowerCase():"";
@@ -3499,7 +3508,7 @@ function chaptersText(chapters){
 function loadReader(file){
   stopReaderVoice();
   readerState.book=null;readerState.idx=0;
-  readerState.comments=[];readerState.notes=[];readerState.todos=[];readerState.selection="";readerState.vocab=[];readerState.cite={};
+  readerState.comments=[];readerState.notes=[];readerState.todos=[];readerState.selection="";
   readerState.urls.forEach(function(u){URL.revokeObjectURL(u)});
   readerState.urls=[];
   setToolStatus("Abrindo "+file.name+"…");setToolProgress(0.1);
@@ -3536,8 +3545,8 @@ function loadReaderSample(){
         "<p>Selecione uma palavra, como <strong>casa</strong> ou <strong>leitura</strong>, e abra a aba "+
         "Dicionário para consultar o significado. Selecione um trecho maior e guarde um comentário "+
         "ou uma anotação com as suas palavras.</p>"+
-        "<p>No celular, o livro abre em tela cheia. O botão do lápis divide a tela "+
-        "entre o texto e o painel.</p>"},
+        "<p>No celular, o painel fica logo abaixo do texto. O botão Modo leitura limpa a tela "+
+        "e deixa só o livro, com o painel abrindo por cima quando você tocar em Painel.</p>"},
       {title:"Ouvir o capítulo",html:"<h1>Ouvir o capítulo</h1>"+
         "<p>Toque em Ouvir e a voz do aparelho lê este capítulo em voz alta. "+
         "Dá para pausar, continuar, parar, mudar a velocidade e escolher a voz.</p>"+
@@ -3904,32 +3913,7 @@ function readerVoiceChunks(){
   if(cur.trim())chunks.push(cur.trim());
   return chunks;
 }
-function setVoiceStatus(msg){
-  var st=$("voiceStatus");if(st)st.textContent=msg;
-  var t=$("playerToggle"),v=readerState.voice,on=v.playing&&!v.paused;
-  if(t){t.textContent=on?"❚❚":"▶";t.setAttribute("aria-label",on?"Pausar leitura":"Ouvir")}
-  if(!v.playing)clearSpokenWord();
-}
-/* acende a palavra que está sendo lida, sem mexer no HTML do livro */
-function clearSpokenWord(){if(window.CSS&&CSS.highlights)CSS.highlights.delete("lendo")}
-function markSpokenWord(v,rest){
-  var found=rest.match(/^[^\p{L}\p{N}]*([\p{L}\p{N}]+)/u),content=$("readerContent");
-  if(!found||!content||!window.Highlight||!CSS.highlights)return;
-  var word=found[1],walker=document.createTreeWalker(content,NodeFilter.SHOW_TEXT),node,seen=0,from=v.cursor||0;
-  while((node=walker.nextNode())){
-    var at=node.data.indexOf(word,Math.max(0,from-seen));
-    if(at>=0){
-      var range=document.createRange();range.setStart(node,at);range.setEnd(node,at+word.length);
-      CSS.highlights.set("lendo",new Highlight(range));
-      v.cursor=seen+at+word.length;
-      var box=range.getBoundingClientRect(),view=content.closest(".reader-main").getBoundingClientRect();
-      if(box.bottom>Math.min(view.bottom,innerHeight)-20||box.top<view.top)
-        node.parentElement.scrollIntoView({block:"center"});
-      return;
-    }
-    seen+=node.data.length;
-  }
-}
+function setVoiceStatus(msg){var st=$("voiceStatus");if(st)st.textContent=msg}
 function startReaderVoice(){
   if(!("speechSynthesis" in window)){
     setVoiceStatus("Este navegador não oferece leitura em voz alta.");return;
@@ -3961,11 +3945,6 @@ function speakReaderChunk(){
   if(chosen){utter.voice=chosen;utter.lang=chosen.lang}
   else utter.lang="pt-BR";
   utter.rate=rate?parseFloat(rate.value)||1:1;
-  utter.onboundary=function(e){
-    if(v!==readerState.voice)return;
-    if(e.name&&e.name!=="word")return;
-    markSpokenWord(v,v.chunks[v.pos].slice(e.charIndex));
-  };
   utter.onend=function(){
     if(!readerState.voice.playing)return;
     readerState.voice.pos++;
@@ -6517,6 +6496,328 @@ function wireFormatacao(){
 }
 wireFormatacao();
 
+/* ---------- editor visual de fórmulas (guiado, código secundário) ---------- */
+/*LATEX-PURE-START*/
+function plainToLatex(s){
+  s=String(s==null?"":s).trim();
+  if(!s)return "";
+  var uni={"α":"\\alpha","β":"\\beta","γ":"\\gamma","δ":"\\delta","ε":"\\varepsilon",
+    "θ":"\\theta","λ":"\\lambda","μ":"\\mu","π":"\\pi","ρ":"\\rho","σ":"\\sigma",
+    "τ":"\\tau","φ":"\\varphi","ω":"\\omega","Δ":"\\Delta","Σ":"\\Sigma","Ω":"\\Omega",
+    "±":"\\pm","×":"\\times","÷":"\\div","≤":"\\le","≥":"\\ge","≠":"\\ne",
+    "≈":"\\approx","∞":"\\infty","→":"\\to","⇒":"\\Rightarrow","∈":"\\in",
+    "∀":"\\forall","∃":"\\exists","∂":"\\partial","·":"\\cdot","−":"-"};
+  s=s.replace(/[αβγδεθλμπρστφωΔΣΩ±×÷≤≥≠≈∞→⇒∈∀∃∂·−]/g,function(c){return uni[c]+" "});
+  s=s.replace(/\bsqrt\s*\(([^()]*)\)/gi,"\\sqrt{$1}");
+  s=s.replace(/√\s*\(([^()]*)\)/g,"\\sqrt{$1}");
+  s=s.replace(/√\s*([A-Za-z0-9])/g,"\\sqrt{$1}");
+  var words={alpha:"\\alpha",beta:"\\beta",gamma:"\\gamma",delta:"\\delta",
+    epsilon:"\\varepsilon",theta:"\\theta",lambda:"\\lambda",mu:"\\mu",pi:"\\pi",
+    rho:"\\rho",sigma:"\\sigma",tau:"\\tau",phi:"\\varphi",omega:"\\omega",
+    infinito:"\\infty",infinity:"\\infty"};
+  s=s.replace(/\b(alpha|beta|gamma|delta|epsilon|theta|lambda|mu|pi|rho|sigma|tau|phi|omega|infinito|infinity)\b/gi,
+    function(w){return words[w.toLowerCase()]+" "});
+  s=s.replace(/<=/g,"\\le ").replace(/>=/g,"\\ge ").replace(/!=/g,"\\ne ")
+     .replace(/\+-/g,"\\pm ").replace(/->/g,"\\to ").replace(/\*/g,"\\cdot ");
+  s=s.replace(/\^\(([^()]*)\)/g,"^{$1}").replace(/_\(([^()]*)\)/g,"_{$1}");
+  s=s.replace(/\^([A-Za-z0-9]{2,})/g,"^{$1}").replace(/_([A-Za-z0-9]{2,})/g,"_{$1}");
+  s=s.replace(/%/g,"\\%").replace(/#/g,"\\#");
+  return s.replace(/\s+/g," ").trim();
+}
+var LATEX_MODELS=[
+ {id:"fracao",label:"Fração",hint:"a sobre b",
+  fields:[["num","Numerador (em cima)","a+b"],["den","Denominador (embaixo)","c"]],
+  build:function(v){return "\\frac{"+v.num+"}{"+v.den+"}"}},
+ {id:"raiz",label:"Raiz",hint:"√x ou ⁿ√x",
+  fields:[["rad","Dentro da raiz","x"],["ind","Índice (vazio = raiz quadrada)",""]],
+  build:function(v){return v.ind?"\\sqrt["+v.ind+"]{"+v.rad+"}":"\\sqrt{"+v.rad+"}"}},
+ {id:"potencia",label:"Potência",hint:"base elevada",
+  fields:[["base","Base","x"],["exp","Expoente","2"]],
+  build:function(v){return v.base+"^{"+v.exp+"}"}},
+ {id:"indice",label:"Índice",hint:"x com subscrito",
+  fields:[["base","Base","x"],["ind","Índice","i"]],
+  build:function(v){return v.base+"_{"+v.ind+"}"}},
+ {id:"equacao",label:"Equação",hint:"lado = lado",
+  fields:[["esq","Lado esquerdo","y"],["dir","Lado direito","a*x + b"]],
+  build:function(v){return v.esq+" = "+v.dir}},
+ {id:"soma",label:"Somatório",hint:"Σ de i até n",
+  fields:[["var","Variável","i"],["de","Começa em","1"],["ate","Vai até","n"],["termo","Termo somado","x_i"]],
+  build:function(v){return "\\sum_{"+v.var+"="+v.de+"}^{"+v.ate+"} "+v.termo}},
+ {id:"integral",label:"Integral",hint:"∫ de a até b",
+  fields:[["de","De","a"],["ate","Até","b"],["fun","Função","f(x)"],["var","Variável","x"]],
+  build:function(v){return "\\int_{"+v.de+"}^{"+v.ate+"} "+v.fun+" \\, d"+v.var}},
+ {id:"limite",label:"Limite",hint:"x tende a…",
+  fields:[["var","Variável","x"],["tende","Tende a","infinito"],["fun","Função","f(x)"]],
+  build:function(v){return "\\lim_{"+v.var+" \\to "+v.tende+"} "+v.fun}},
+ {id:"derivada",label:"Derivada",hint:"d/dx",
+  fields:[["fun","Função","f(x)"],["var","Em relação a","x"]],
+  build:function(v){return "\\frac{d}{d"+v.var+"}\\left("+v.fun+"\\right)"}},
+ {id:"log",label:"Logaritmo",hint:"log na base",
+  fields:[["base","Base","10"],["arg","Argumento","x"]],
+  build:function(v){return "\\log_{"+v.base+"}\\left("+v.arg+"\\right)"}},
+ {id:"matriz2",label:"Matriz 2×2",hint:"quatro casas",
+  fields:[["a","Linha 1, coluna 1","a"],["b","Linha 1, coluna 2","b"],
+          ["c","Linha 2, coluna 1","c"],["d","Linha 2, coluna 2","d"]],
+  build:function(v){return "\\begin{pmatrix}\n  "+v.a+" & "+v.b+" \\\\\n  "+v.c+" & "+v.d+"\n\\end{pmatrix}"}},
+ {id:"matriz3",label:"Matriz 3×3",hint:"nove casas",
+  fields:[["a","Linha 1, coluna 1","a"],["b","Linha 1, coluna 2","b"],["c","Linha 1, coluna 3","c"],
+          ["d","Linha 2, coluna 1","d"],["e","Linha 2, coluna 2","e"],["f","Linha 2, coluna 3","f"],
+          ["g","Linha 3, coluna 1","g"],["h","Linha 3, coluna 2","h"],["i","Linha 3, coluna 3","i"]],
+  build:function(v){return "\\begin{pmatrix}\n  "+v.a+" & "+v.b+" & "+v.c+" \\\\\n  "+
+    v.d+" & "+v.e+" & "+v.f+" \\\\\n  "+v.g+" & "+v.h+" & "+v.i+"\n\\end{pmatrix}"}},
+ {id:"casos",label:"Casos",hint:"vale isto, se…",
+  fields:[["e1","Expressão 1","x"],["c1","Condição 1","x >= 0"],
+          ["e2","Expressão 2","-x"],["c2","Condição 2","x < 0"]],
+  build:function(v){return "\\begin{cases}\n  "+v.e1+" & \\text{se } "+v.c1+" \\\\\n  "+
+    v.e2+" & \\text{se } "+v.c2+"\n\\end{cases}"}},
+ {id:"sistema",label:"Duas linhas",hint:"equações alinhadas",
+  fields:[["l1","Primeira linha","y = a*x + b"],["l2","Segunda linha","z = c*x + d"]],
+  build:function(v){return "\\begin{aligned}\n  "+v.l1+" \\\\\n  "+v.l2+"\n\\end{aligned}"}},
+ {id:"bhaskara",label:"Bhaskara",hint:"raízes da quadrática",
+  fields:[["a","Coeficiente a","a"],["b","Coeficiente b","b"],["c","Coeficiente c","c"]],
+  build:function(v){return "x = \\frac{-"+v.b+" \\pm \\sqrt{"+v.b+"^2 - 4"+v.a+v.c+"}}{2"+v.a+"}"}},
+ {id:"media",label:"Média",hint:"média aritmética",
+  fields:[["var","Variável","x"],["n","Quantidade (n)","n"]],
+  build:function(v){return "\\bar{"+v.var+"} = \\frac{1}{"+v.n+"}\\sum_{i=1}^{"+v.n+"} "+v.var+"_i"}},
+ {id:"desvio",label:"Desvio-padrão",hint:"amostral (s)",
+  fields:[["var","Variável","x"],["n","Quantidade (n)","n"]],
+  build:function(v){return "s = \\sqrt{\\frac{1}{"+v.n+"-1}\\sum_{i=1}^{"+v.n+"}("+v.var+"_i-\\bar{"+v.var+"})^2}"}},
+ {id:"bayes",label:"Bayes",hint:"probabilidade condicional",
+  fields:[["a","Evento A","A"],["b","Evento B","B"]],
+  build:function(v){return "P("+v.a+"\\mid "+v.b+") = \\frac{P("+v.b+"\\mid "+v.a+")\\,P("+v.a+")}{P("+v.b+")}"}}
+];
+function buildLatexFromModel(model,rawValues){
+  var v={};
+  model.fields.forEach(function(f){
+    var raw=rawValues[f[0]];
+    v[f[0]]=plainToLatex(raw==null||String(raw).trim()===""?f[2]:raw);
+    if(f[0]==="ind"&&model.id==="raiz"&&String(raw||"").trim()==="")v[f[0]]="";
+  });
+  return model.build(v);
+}
+/*LATEX-PURE-END*/
+
+function wireLatex(){
+  var input=$("latexInput"),preview=$("latexPreview"),status=$("latexStatus"),
+      toolbar=$("latexToolbar"),modelsBox=$("latexModels"),fieldsBox=$("latexFields");
+  if(!input||!preview||!toolbar||!modelsBox||!fieldsBox)return;
+  var MARK="•";
+  var currentModel=LATEX_MODELS[0];
+  var lastField=null;
+  /* [rótulo, nome, trecho no campo guiado, trecho no código] */
+  var GROUPS=[
+    ["Operadores e sinais",[
+      ["±","Mais ou menos","±","\\pm"],["×","Vezes","×","\\times"],
+      ["÷","Dividido por","÷","\\div"],["·","Ponto de multiplicação","·","\\cdot"],
+      ["≈","Aproximadamente","≈","\\approx"],["≠","Diferente de","≠","\\ne"],
+      ["≤","Menor ou igual","≤","\\le"],["≥","Maior ou igual","≥","\\ge"],
+      ["∞","Infinito","∞","\\infty"],["→","Seta","→","\\to"],
+      ["⇒","Implica","⇒","\\Rightarrow"],["∈","Pertence a","∈","\\in"],
+      ["∀","Para todo","∀","\\forall"],["∃","Existe","∃","\\exists"],
+      ["∂","Derivada parcial","∂","\\partial"],
+      ["√( )","Raiz de um trecho","√("+MARK+")","\\sqrt{"+MARK+"}"],
+      ["^( )","Potência de um trecho","^("+MARK+")","^{"+MARK+"}"],
+      ["_( )","Índice de um trecho","_("+MARK+")","_{"+MARK+"}"],
+      ["( )","Parênteses","("+MARK+")","\\left("+MARK+"\\right)"]
+    ]],
+    ["Letras gregas",[
+      ["α","Alfa"],["β","Beta"],["γ","Gama"],["δ","Delta minúsculo"],
+      ["ε","Épsilon"],["θ","Teta"],["λ","Lambda"],["μ","Mi"],["π","Pi"],
+      ["ρ","Rô"],["σ","Sigma minúsculo"],["τ","Tau"],["φ","Fi"],["ω","Ômega minúsculo"],
+      ["Δ","Delta maiúsculo"],["Σ","Sigma maiúsculo"],["Ω","Ômega maiúsculo"]
+    ].map(function(g){return [g[0],g[1],g[0],plainToLatex(g[0]).trim()]})]
+  ];
+  function setLatexStatus(msg,isErr){
+    status.textContent=msg||"";
+    status.classList.toggle("err",!!isErr);
+  }
+  function fallbackPreview(tex,msg){
+    preview.innerHTML="";
+    var pre=document.createElement("pre");
+    pre.className="latex-fallback";
+    pre.textContent=tex;
+    preview.appendChild(pre);
+    setLatexStatus(msg,true);
+  }
+  function renderLatex(){
+    var tex=input.value.trim();
+    preview.setAttribute("aria-label",tex?"Prévia da fórmula: "+tex:"Prévia da fórmula vazia");
+    if(!tex){
+      preview.innerHTML='<p class="latex-empty">Sua fórmula aparece aqui, grande.</p>';
+      setLatexStatus("");
+      return;
+    }
+    if(typeof window.katex==="undefined"||!window.katex.render){
+      fallbackPreview(tex,"Prévia desenhada indisponível sem a biblioteca KaTeX (CDN). O código acima continua legível, e copiar/baixar funciona.");
+      return;
+    }
+    try{
+      window.katex.render(tex,preview,{
+        displayMode:true,throwOnError:true,trust:false,strict:"warn"
+      });
+      setLatexStatus("Prévia atualizada.");
+    }catch(err){
+      fallbackPreview(tex,"Não consegui desenhar: confira os campos ou o código. A fórmula continua editável.");
+    }
+  }
+  function rebuildFromFields(){
+    var raw={};
+    fieldsBox.querySelectorAll("input[data-field]").forEach(function(el){
+      raw[el.getAttribute("data-field")]=el.value;
+    });
+    input.value=buildLatexFromModel(currentModel,raw);
+    renderLatex();
+  }
+  function renderFields(focusFirst){
+    fieldsBox.innerHTML="";
+    lastField=null;
+    currentModel.fields.forEach(function(f){
+      var label=document.createElement("label");
+      label.textContent=f[1];
+      var el=document.createElement("input");
+      el.type="text";
+      el.value=f[2];
+      el.setAttribute("data-field",f[0]);
+      el.setAttribute("autocomplete","off");
+      el.setAttribute("autocapitalize","off");
+      el.spellcheck=false;
+      el.addEventListener("focus",function(){lastField=el;el.select()});
+      el.addEventListener("input",rebuildFromFields);
+      label.appendChild(el);
+      fieldsBox.appendChild(label);
+    });
+    rebuildFromFields();
+    if(focusFirst){
+      var first=fieldsBox.querySelector("input");
+      if(first){first.focus();first.select()}
+    }
+  }
+  function selectModel(model,focusFirst){
+    currentModel=model;
+    modelsBox.querySelectorAll(".latex-model").forEach(function(b){
+      b.setAttribute("aria-pressed",b.getAttribute("data-model")===model.id?"true":"false");
+    });
+    renderFields(focusFirst);
+  }
+  LATEX_MODELS.forEach(function(model){
+    var b=document.createElement("button");
+    b.type="button";
+    b.className="latex-model";
+    b.setAttribute("data-model",model.id);
+    b.setAttribute("aria-pressed",model===currentModel?"true":"false");
+    b.innerHTML="";
+    var strong=document.createElement("span");
+    strong.textContent=model.label;
+    var small=document.createElement("small");
+    small.textContent=model.hint;
+    b.appendChild(strong);b.appendChild(small);
+    b.addEventListener("click",function(){selectModel(model,true)});
+    modelsBox.appendChild(b);
+  });
+  function insertInto(el,snippet){
+    var start=el.selectionStart==null?el.value.length:el.selectionStart;
+    var end=el.selectionEnd==null?start:el.selectionEnd;
+    var selected=el.value.slice(start,end);
+    var markerAt=snippet.indexOf(MARK);
+    var inserted,cursor;
+    if(markerAt>=0){
+      inserted=snippet.slice(0,markerAt)+selected+snippet.slice(markerAt+MARK.length);
+      cursor=start+markerAt+selected.length;
+    }else{
+      inserted=snippet;
+      cursor=start+inserted.length;
+    }
+    el.value=el.value.slice(0,start)+inserted+el.value.slice(end);
+    el.focus();
+    try{el.setSelectionRange(cursor,cursor)}catch(e){}
+  }
+  GROUPS.forEach(function(group){
+    var wrap=document.createElement("div");
+    wrap.className="latex-group";
+    var h=document.createElement("h3");
+    h.textContent=group[0];
+    wrap.appendChild(h);
+    var row=document.createElement("div");
+    row.className="latex-buttons";
+    row.setAttribute("role","group");
+    row.setAttribute("aria-label",group[0]);
+    group[1].forEach(function(item){
+      var b=document.createElement("button");
+      b.type="button";
+      b.className="latex-btn";
+      b.textContent=item[0];
+      b.title=item[1];
+      b.setAttribute("aria-label","Inserir "+item[1].toLowerCase());
+      b.addEventListener("click",function(){
+        if(document.activeElement===input){
+          insertInto(input,item[3]);
+          renderLatex();
+        }else{
+          var target=lastField||fieldsBox.querySelector("input");
+          if(!target)return;
+          insertInto(target,item[2]);
+          lastField=target;
+          rebuildFromFields();
+        }
+      });
+      row.appendChild(b);
+    });
+    wrap.appendChild(row);
+    toolbar.appendChild(wrap);
+  });
+  function copyText(text,okMsg){
+    if(!text.trim()){setLatexStatus("Monte uma fórmula primeiro.",true);return}
+    function done(){setLatexStatus(okMsg)}
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text;
+      ta.setAttribute("readonly","");
+      ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{document.execCommand("copy");done()}
+      catch(e){setLatexStatus("Não consegui copiar automaticamente — abra o código LaTeX e copie de lá.",true)}
+      ta.remove();
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,fallback);
+    }else fallback();
+  }
+  $("latexCopy").addEventListener("click",function(){
+    copyText(input.value.trim(),"LaTeX copiado — é só colar onde você precisa.");
+  });
+  $("latexCopyDisplay").addEventListener("click",function(){
+    var tex=input.value.trim();
+    copyText(tex?"$$\n"+tex+"\n$$":"","Fórmula copiada com $$…$$.");
+  });
+  $("latexDownload").addEventListener("click",function(){
+    var tex=input.value.trim();
+    if(!tex){setLatexStatus("Monte uma fórmula primeiro.",true);return}
+    var doc;
+    if(/\\documentclass/.test(tex)){
+      doc=tex+"\n";
+    }else{
+      doc="\\documentclass{article}\n"+
+        "\\usepackage[utf8]{inputenc}\n"+
+        "\\usepackage{amsmath,amssymb}\n"+
+        "\\begin{document}\n\n\\[\n"+tex+"\n\\]\n\n\\end{document}\n";
+    }
+    downloadBlob(new Blob([doc],{type:"text/x-tex;charset=utf-8"}),"formula.tex");
+    setLatexStatus("formula.tex baixado.");
+  });
+  $("latexClear").addEventListener("click",function(){
+    fieldsBox.querySelectorAll("input[data-field]").forEach(function(el){el.value=""});
+    input.value="";
+    renderLatex();
+    setLatexStatus("Limpo. Escolha um modelo ou preencha os campos para montar outra.");
+    var first=fieldsBox.querySelector("input");
+    if(first)first.focus();
+  });
+  input.addEventListener("input",renderLatex);
+  selectModel(currentModel,false);
+}
+wireLatex();
+
 /* ---------- sample ---------- */
 $("sampleBtn").addEventListener("click",function(){
   if(state.busy)return;
@@ -6548,758 +6849,4 @@ $("sampleBtn").addEventListener("click",function(){
   updateStats(state.statsExtra);
   setStatus("Exemplo carregado. Agora solte um PDF seu na caixa acima para converter de verdade.");
 });
-/* ---------- leitura em tela cheia no celular ---------- */
-(function(){
-  var phone=window.matchMedia("(max-width:640px), (max-height:500px) and (pointer:coarse)"),home=null,original=renderReader;
-  function exit(){
-    var area=$("orgArea");
-    if(!home)return;
-    stopReaderVoice();
-    home.parentNode.insertBefore(area,home);home.remove();home=null;
-    area.classList.remove("reading-full","reading-opts");
-    document.body.classList.remove("is-reading");
-    area.scrollIntoView({block:"start"});
-  }
-  function button(label,aria,fn){
-    var b=document.createElement("button");
-    b.type="button";b.className="btn";b.textContent=label;b.setAttribute("aria-label",aria);b.onclick=fn;
-    return b;
-  }
-  renderReader=function(){
-    original();
-    var area=$("orgArea");
-    if(!readerState.book){exit();return}
-    if(!phone.matches)return;
-    if(!home){
-      home=document.createComment("orgArea");
-      area.parentNode.insertBefore(home,area);
-      document.body.appendChild(area);
-    }
-    area.classList.add("reading-full");
-    document.body.classList.add("is-reading");
-    $("readerShell").classList.add("focus");
-    var top=document.createElement("div");top.className="reading-top";
-    var title=document.createElement("strong");title.textContent=readerState.book.title||"Sem título";
-    top.appendChild(button("←","Voltar para as ferramentas",exit));
-    top.appendChild(title);
-    top.appendChild(button("Aa","Letra, sumário e voz",function(){area.classList.toggle("reading-opts")}));
-    top.appendChild(button("✎","Comentários e anotações",function(){$("readerPanelBtn").click()}));
-    area.insertBefore(top,area.firstChild);
-    var bottom=document.createElement("div");bottom.className="reading-bottom";
-    bottom.appendChild(button("← Anterior","Capítulo anterior",function(){$("readerPrev").click()}));
-    bottom.appendChild($("readerPos"));
-    bottom.appendChild(button("Próximo →","Próximo capítulo",function(){$("readerNext").click()}));
-    var player=document.createElement("div");player.className="reading-player";
-    var toggle=button("▶","Ouvir",function(){
-      var v=readerState.voice;
-      if(v.playing&&!v.paused)pauseReaderVoice();else startReaderVoice();
-    });
-    toggle.id="playerToggle";toggle.className="btn primary";
-    player.appendChild(toggle);
-    player.appendChild(button("■","Parar leitura",function(){stopReaderVoice("Leitura em voz alta parada.")}));
-    player.appendChild($("voiceRate"));
-    player.appendChild($("voicePick"));
-    area.appendChild(player);
-    area.appendChild(bottom);
-    /* divisória arrastável da tela dividida */
-    var shell=$("readerShell"),grip=document.createElement("div");
-    grip.className="reading-grip";grip.setAttribute("role","separator");grip.setAttribute("aria-label","Arraste para mudar o tamanho das metades");
-    shell.insertBefore(grip,$("readerSide"));
-    grip.onpointerdown=function(e){grip.setPointerCapture(e.pointerId)};
-    grip.onpointermove=function(e){
-      if(!grip.hasPointerCapture(e.pointerId))return;
-      var r=shell.getBoundingClientRect(),wide=window.matchMedia("(orientation:landscape)").matches;
-      var part=wide?(r.right-e.clientX)/r.width:(r.bottom-e.clientY)/r.height;
-      shell.style.setProperty("--split",Math.round(Math.min(.75,Math.max(.25,part))*100)+"%");
-    };
-  };
-})();
-
-
-/* ---------- guardar no aparelho: livro, posição, marcas, notas; cópia em arquivo ---------- */
-(function(){
-  var dbp=new Promise(function(ok,no){
-    var r=indexedDB.open("escrivaninha",1);
-    r.onupgradeneeded=function(){r.result.createObjectStore("livros");r.result.createObjectStore("arquivos")};
-    r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)};
-  });
-  function run(store,mode,fn){
-    return dbp.then(function(db){return new Promise(function(ok,no){
-      var t=db.transaction(store,mode),req=fn(t.objectStore(store));
-      t.oncomplete=function(){ok(req&&req.result)};t.onerror=t.onabort=function(){no(t.error)};
-    })});
-  }
-  function get(s,k){return run(s,"readonly",function(o){return o.get(k)})}
-  function put(s,k,v){return run(s,"readwrite",function(o){return o.put(v,k)})}
-  function warn(){setToolStatus("Não consegui guardar neste navegador (aba anônima ou sem espaço). Baixe uma cópia antes de fechar.",true)}
-
-  var pending=null,marks=[];
-  function keyOf(){return readerState.book&&readerState.book.saveKey}
-  function snapshot(){
-    var b=readerState.book;
-    return {title:b.title||"",idx:readerState.idx,font:readerState.font,comments:readerState.comments,
-      notes:readerState.notes,todos:readerState.todos,marks:marks,vocab:readerState.vocab,cite:readerState.cite,
-      total:b.chapters.length,when:Date.now()};
-  }
-  function save(){if(keyOf())put("livros",keyOf(),snapshot()).catch(warn)}
-  function apply(d){
-    d=d||{};
-    readerState.idx=d.idx||0;readerState.font=d.font||readerState.font;
-    readerState.comments=d.comments||[];readerState.notes=d.notes||[];readerState.todos=d.todos||[];
-    marks=d.marks||[];readerState.vocab=d.vocab||[];readerState.cite=d.cite||{};
-  }
-
-  var load0=loadReader;
-  loadReader=function(file){
-    var key=file.name+"|"+file.size;
-    hideResume();
-    get("livros",key).catch(function(){return null}).then(function(d){
-      pending={key:key,data:d};
-      put("arquivos",key,{name:file.name,type:file.type,blob:file,key:key}).catch(warn);
-      load0(file);
-    });
-  };
-  var sample0=loadReaderSample;
-  loadReaderSample=function(){
-    hideResume();
-    get("livros","exemplo").catch(function(){return null}).then(function(d){
-      pending={key:"exemplo",data:d};sample0();
-    });
-  };
-
-  var KINDS={ideia:"Ideia",importante:"Importante",citacao:"Citação"};
-  function paint(){
-    var c=$("readerContent");
-    if(!c||!window.Highlight||!CSS.highlights)return;
-    Object.keys(KINDS).forEach(function(kind){
-      var ranges=[];
-      marks.filter(function(m){return m.idx===readerState.idx&&(m.kind||"ideia")===kind}).forEach(function(m){
-        var w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT),n,seen=0,r=document.createRange(),started=false;
-        while((n=w.nextNode())){
-          var end=seen+n.data.length;
-          if(!started&&m.start<end){r.setStart(n,m.start-seen);started=true}
-          if(started&&m.end<=end){r.setEnd(n,m.end-seen);ranges.push(r);break}
-          seen=end;
-        }
-      });
-      if(ranges.length)CSS.highlights.set("m-"+kind,new (Function.prototype.bind.apply(Highlight,[null].concat(ranges)))());
-      else CSS.highlights.delete("m-"+kind);
-    });
-  }
-  function selectedSpan(){
-    var c=$("readerContent"),s=window.getSelection();
-    if(!c||!s.rangeCount||s.isCollapsed)return null;
-    var r=s.getRangeAt(0);
-    if(!c.contains(r.startContainer)||!c.contains(r.endContainer))return null;
-    var pre=document.createRange();pre.selectNodeContents(c);pre.setEnd(r.startContainer,r.startOffset);
-    var start=pre.toString().length,text=r.toString();
-    return text.trim()?{idx:readerState.idx,start:start,end:start+text.length,text:text.replace(/\s+/g," ").trim()}:null;
-  }
-  /* caderno de citações */
-  var filter="todas";
-  function cite(m){
-    var c=readerState.cite,pages=readerState.book.format==="PDF em modo texto",abnt=c.style==="abnt";
-    var last=(c.last||"").trim()||"AUTOR",year=(c.year||"").trim()||(abnt?"[s.d.]":"s.d.");
-    var where=pages?"p. "+(m.idx+1):(abnt?"cap. ":"Capítulo ")+(m.idx+1);
-    return "“"+m.text+"” ("+(abnt?last.toUpperCase():last)+", "+year+", "+where+").";
-  }
-  function reference(){
-    var c=readerState.cite,abnt=c.style==="abnt",last=(c.last||"").trim()||"AUTOR",first=(c.first||"").trim();
-    var title=(c.title||"").trim()||readerState.book.title||"Sem título",year=(c.year||"").trim()||(abnt?"[s.d.]":"s.d.");
-    return abnt?last.toUpperCase()+(first?", "+first:"")+". "+title+". "+year+"."
-      :last+(first?", "+first.split(/\s+/).map(function(n){return n.charAt(0)+"."}).join(" "):"")+" ("+year+"). "+title+".";
-  }
-  function copy(t){
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){setVoiceStatus("Citação copiada.");setToolStatus("Citação copiada.")})
-      .catch(function(){prompt("Copie a citação:",t)});
-  }
-  function shown(){return marks.filter(function(m){return filter==="todas"||(m.kind||"ideia")===filter})}
-  function renderMarks(){
-    var ul=$("markList");if(!ul)return;
-    var list=shown();
-    ul.innerHTML=list.length?list.map(function(m){
-      var i=marks.indexOf(m),k=m.kind||"ideia";
-      return '<li class="k-'+k+'"><button type="button" class="del" data-mark="'+i+'" aria-label="Apagar marca">×</button>'+
-        '<small>'+KINDS[k]+" · "+esc(m.where)+'</small><span class="reader-quote" style="display:block">“'+esc(m.text)+'”</span>'+
-        '<button type="button" class="btn" data-copy="'+i+'">Copiar citação</button></li>';
-    }).join(""):'<li><small>Nenhum trecho marcado</small>Selecione no texto e escolha uma cor.</li>';
-    var v=$("vocabList");
-    if(v)v.innerHTML=readerState.vocab.length?readerState.vocab.map(function(w,i){
-      return '<li><button type="button" class="del" data-vocab="'+i+'" aria-label="Apagar palavra">×</button><button type="button" class="btn" data-word="'+i+'">'+esc(w)+'</button></li>';
-    }).join(""):'<li><small>Nenhuma palavra</small>As que você consultar no dicionário aparecem aqui.</li>';
-  }
-  function downloadCites(){
-    var lines=["# Citações — "+(readerState.book.title||"Livro"),"",reference(),"","_Confira a referência: falta editora, cidade ou DOI._",""];
-    shown().slice().reverse().forEach(function(m){lines.push("- **"+KINDS[m.kind||"ideia"]+"** — "+cite(m))});
-    downloadBlob(new Blob([lines.join("\n")],{type:"text/markdown;charset=utf-8"}),"citacoes.md");
-  }
-
-  var markBar=document.createElement("div");
-  markBar.id="markBar";markBar.hidden=true;
-  markBar.innerHTML=Object.keys(KINDS).map(function(k){return '<button type="button" class="btn k-'+k+'" data-kind="'+k+'">'+KINDS[k]+'</button>'}).join("");
-  document.body.appendChild(markBar);
-  var span=null;
-  document.addEventListener("selectionchange",function(){
-    var s=selectedSpan();if(s)span=s;
-    markBar.hidden=!s;
-  });
-  markBar.addEventListener("pointerdown",function(e){e.preventDefault()});
-  markBar.onclick=function(e){
-    var k=e.target.getAttribute("data-kind");
-    if(!k||!span)return;
-    span.kind=k;span.where=readerChapterLabel();marks.unshift(span);span=null;
-    window.getSelection().removeAllRanges();markBar.hidden=true;
-    paint();renderMarks();save();
-  };
-
-  function download(){
-    run("livros","readonly",function(o){
-      var out={};o.openCursor().onsuccess=function(e){var c=e.target.result;if(c){out[c.key]=c.value;c.continue()}};
-      return {result:out};
-    }).catch(function(){var o={};if(keyOf())o[keyOf()]=snapshot();return o}).then(function(books){
-      if(keyOf())books[keyOf()]=snapshot();
-      downloadBlob(new Blob([JSON.stringify({app:"escrivaninha",versao:1,livros:books},null,1)],{type:"application/json"}),
-        "escrivaninha-copia-"+new Date().toISOString().slice(0,10)+".json");
-    });
-  }
-  function restore(file){
-    file.text().then(function(t){
-      var d=JSON.parse(t);
-      if(!d||d.app!=="escrivaninha"||!d.livros)throw 0;
-      var keys=Object.keys(d.livros);
-      if(!confirm("Restaurar a cópia de "+keys.length+" livro(s)? O que estiver guardado desses livros será substituído."))return;
-      return Promise.all(keys.map(function(k){return put("livros",k,d.livros[k])})).then(function(){
-        var k=keyOf();
-        if(k&&d.livros[k]){apply(d.livros[k]);renderReaderLists();renderMarks();showReaderChapter(readerState.idx)}
-        setToolStatus("Cópia restaurada: "+keys.length+" livro(s).");
-      });
-    }).catch(function(){setToolStatus("Esse arquivo não é uma cópia da Escrivaninha.",true)});
-  }
-
-  var render0=renderReader;
-  renderReader=function(){
-    var b=readerState.book;
-    if(b&&pending){b.saveKey=pending.key;marks=[];apply(pending.data);pending=null}
-    render0.apply(this,arguments);
-    if(!readerState.book)return;
-    var panel=document.querySelector('[data-rpanel="notes"]');
-    var c=readerState.cite;
-    if(!c.title){
-      var names=(readerState.book.author||"").trim().split(/\s+/);
-      c.title=readerState.book.title||"";c.last=names.length&&names[0]?names.pop():"";c.first=names.join(" ");c.style=c.style||"apa";
-    }
-    var field=function(k,label){return '<label>'+label+' <input type="text" data-cite="'+k+'" value="'+escAttr(c[k]||"")+'"></label>'};
-    panel.insertAdjacentHTML("beforeend",'<h4>Caderno de citações</h4>'+
-      '<details><summary>Dados da obra (confira)</summary>'+field("last","Sobrenome")+field("first","Nome")+field("title","Título")+field("year","Ano")+'</details>'+
-      '<div class="row"><select data-cite="style" aria-label="Norma"><option value="apa">APA 7</option><option value="abnt">ABNT</option></select>'+
-      '<select id="markFilter" aria-label="Filtrar por tipo"><option value="todas">Todas as marcas</option><option value="ideia">Ideia</option><option value="importante">Importante</option><option value="citacao">Citação</option></select>'+
-      '<button type="button" class="btn" id="citesDown">Baixar citações</button></div>'+
-      '<ul class="reader-list" id="markList"></ul><h4>Vocabulário</h4><ul class="reader-list" id="vocabList"></ul>'+
-      '<h4>Cópia de segurança</h4><p>Tudo fica guardado só neste aparelho. A cópia leva marcas e notas, não o arquivo do livro.</p>'+
-      '<div class="row"><button type="button" class="btn" id="backupDown">Baixar cópia</button>'+
-      '<label class="btn">Restaurar cópia<input type="file" id="backupUp" accept=".json,application/json" hidden></label></div>');
-    panel.querySelector('select[data-cite]').value=c.style;
-    panel.querySelectorAll("[data-cite]").forEach(function(f){f.onchange=function(){readerState.cite[f.getAttribute("data-cite")]=f.value;save()}});
-    filter="todas";
-    $("markFilter").onchange=function(){filter=this.value;renderMarks()};
-    $("citesDown").onclick=downloadCites;
-    $("backupDown").onclick=download;
-    $("backupUp").onchange=function(){if(this.files[0])restore(this.files[0]);this.value=""};
-    $("markList").onclick=function(e){
-      var t=e.target,i=t.getAttribute("data-mark"),j=t.getAttribute("data-copy");
-      if(j!==null)copy(cite(marks[+j]));
-      if(i!==null){marks.splice(+i,1);paint();renderMarks();save()}
-    };
-    $("vocabList").onclick=function(e){
-      var i=e.target.getAttribute("data-vocab"),j=e.target.getAttribute("data-word");
-      if(j!==null){$("dictWord").value=readerState.vocab[+j];selectReaderTab("dict");searchDictionary()}
-      if(i!==null){readerState.vocab.splice(+i,1);renderMarks();save()}
-    };
-    new MutationObserver(paint).observe($("readerContent"),{childList:true});
-    paint();renderMarks();save();
-  };
-  var show0=showReaderChapter;
-  showReaderChapter=function(i){show0(i);paint();save()};
-  var lists0=renderReaderLists;
-  renderReaderLists=function(){lists0();renderMarks();save()};
-  var font0=applyReaderFont;
-  applyReaderFont=function(){font0();save()};
-
-  var shelf=document.createElement("div");
-  shelf.id="shelf";shelf.className="float-panel";shelf.hidden=true;document.body.appendChild(shelf);
-  var resume=null;
-  function hideResume(){if(resume){resume.remove();resume=null}shelf.hidden=true}
-  function all(store){
-    var out=[];
-    return run(store,"readonly",function(o){
-      o.openCursor().onsuccess=function(e){var c=e.target.result;if(c){out.push({key:c.key,value:c.value});c.continue()}};
-    }).then(function(){return out});
-  }
-  function open(f){selectTool("reader");loadReader(new File([f.blob],f.name,{type:f.type}))}
-  function showShelf(){
-    Promise.all([all("arquivos"),all("livros")]).then(function(r){
-      var data={};r[1].forEach(function(x){data[x.key]=x.value});
-      var books=r[0].filter(function(x){return x.key!=="ultimo"}).sort(function(a,b){return ((data[b.key]||{}).when||0)-((data[a.key]||{}).when||0)});
-      shelf.innerHTML='<div class="row"><strong>Biblioteca</strong><button type="button" class="btn" data-x aria-label="Fechar">×</button></div><div class="shelf-grid"></div>';
-      var grid=shelf.querySelector(".shelf-grid");
-      books.forEach(function(x){
-        var d=data[x.key]||{},pct=d.total?Math.round((d.idx+1)/d.total*100):0,card=document.createElement("div");
-        var title=d.title||x.value.name,hue=Array.prototype.reduce.call(title,function(a,c){return (a+c.charCodeAt(0)*7)%360},0);
-        card.innerHTML='<button type="button" class="cover" style="background:hsl('+hue+',35%,32%)">'+esc(title)+'</button><small>'+pct+'%</small>'+
-          '<button type="button" class="btn" aria-label="Tirar '+escAttr(title)+' da biblioteca">Tirar</button>';
-        card.children[0].onclick=function(){open(x.value)};
-        card.children[2].onclick=function(){
-          if(confirm("Tirar este livro da biblioteca? O arquivo guardado aqui é apagado; marcas e notas ficam."))
-            run("arquivos","readwrite",function(o){return o.delete(x.key)}).then(showShelf);
-        };
-        grid.appendChild(card);
-      });
-      if(!books.length)grid.textContent="Nenhum livro guardado ainda.";
-      shelf.querySelector("[data-x]").onclick=function(){shelf.hidden=true};
-      shelf.hidden=false;
-    }).catch(warn);
-  }
-  all("arquivos").then(function(list){
-    if(!list.length||readerState.book)return;
-    resume=document.createElement("button");
-    resume.type="button";resume.id="resumeBtn";resume.className="btn primary";
-    resume.textContent="📚 Biblioteca e continuar lendo";
-    resume.onclick=showShelf;
-    document.body.appendChild(resume);
-  }).catch(function(){});
-})();
-
-/* ---------- extras do leitor: busca, tocar para ler, vocabulário, conforto, PDF ---------- */
-(function(){
-  function el(tag,attrs,html){var e=document.createElement(tag);for(var k in attrs||{})e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e}
-  function pref(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("esc."+k));localStorage.setItem("esc."+k,JSON.stringify(v))}catch(e){return null}}
-  function flat(s){return Array.prototype.map.call(s,function(c){return c.normalize("NFD").charAt(0).toLowerCase().charAt(0)}).join("")}
-  function reading(){var c=$("readerContent");return !!(c&&c.offsetParent!==null&&readerState.book)}
-  function rangeAt(root,start,end){
-    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,seen=0,r=document.createRange(),on=false;
-    while((n=w.nextNode())){
-      var e=seen+n.data.length;
-      if(!on&&start<e){r.setStart(n,start-seen);on=true}
-      if(on&&end<=e){r.setEnd(n,end-seen);return r}
-      seen=e;
-    }
-    return null;
-  }
-
-  /* busca no livro inteiro */
-  var find=el("div",{id:"findPanel","class":"float-panel",role:"search"},
-    '<div class="row"><input type="search" id="findInput" placeholder="Buscar no livro" aria-label="Buscar no livro">'+
-    '<button type="button" class="btn" id="findClose" aria-label="Fechar busca">×</button></div>'+
-    '<p id="findCount" role="status"></p><ul id="findList"></ul>');
-  find.hidden=true;document.body.appendChild(find);
-  function openFind(){find.hidden=false;$("findInput").focus();$("findInput").select()}
-  function closeFind(){find.hidden=true;if(window.CSS&&CSS.highlights)CSS.highlights.delete("achado")}
-  function doFind(){
-    var q=flat($("findInput").value.trim()),list=$("findList"),hits=[],lazy=0;
-    list.innerHTML="";
-    if(q.length<2){$("findCount").textContent="Digite ao menos 2 letras.";return}
-    readerState.book.chapters.forEach(function(ch,i){
-      if(ch.html==null){lazy++;return}
-      var text=new DOMParser().parseFromString(ch.html,"text/html").body.textContent,low=flat(text),at=low.indexOf(q);
-      while(at>=0&&hits.length<300){hits.push({i:i,at:at,len:q.length,text:text});at=low.indexOf(q,at+q.length)}
-    });
-    $("findCount").textContent=(hits.length?hits.length+(hits.length>=300?" ou mais":"")+" resultado(s)":"Nada encontrado")+
-      (lazy?" — "+lazy+" página(s) ainda não abertas ficaram fora":"");
-    hits.forEach(function(h){
-      var li=el("li"),b=el("button",{type:"button"},"<small>"+(h.i+1)+"</small> "+
-        esc(h.text.slice(Math.max(0,h.at-30),h.at))+"<mark>"+esc(h.text.substr(h.at,h.len))+"</mark>"+esc(h.text.slice(h.at+h.len,h.at+h.len+40)));
-      b.onclick=function(){
-        if(h.i!==readerState.idx)showReaderChapter(h.i);
-        if(window.innerWidth<700)find.hidden=true;
-        var r=rangeAt($("readerContent"),h.at,h.at+h.len);
-        if(!r)return;
-        if(window.Highlight&&CSS.highlights)CSS.highlights.set("achado",new Highlight(r));
-        r.startContainer.parentElement.scrollIntoView({block:"center"});
-      };
-      li.appendChild(b);list.appendChild(li);
-    });
-  }
-  $("findInput").oninput=doFind;
-  $("findClose").onclick=closeFind;
-  document.addEventListener("keydown",function(e){
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"&&reading()){e.preventDefault();openFind()}
-    else if(e.key==="Escape"&&!find.hidden)closeFind();
-  });
-
-  /* tocar na palavra: a voz continua (ou começa, com dois toques) dali */
-  function offsetAt(x,y){
-    var c=$("readerContent"),node,off;
-    if(document.caretPositionFromPoint){var p=document.caretPositionFromPoint(x,y);if(!p)return null;node=p.offsetNode;off=p.offset}
-    else{var r=document.caretRangeFromPoint(x,y);if(!r)return null;node=r.startContainer;off=r.startOffset}
-    if(node.nodeType!==3||!c.contains(node))return null;
-    while(off>0&&/[\p{L}\p{N}]/u.test(node.data.charAt(off-1)))off--;
-    var pre=document.createRange();pre.selectNodeContents(c);pre.setEnd(node,off);
-    return pre.toString().length;
-  }
-  function readFrom(offset){
-    if(!("speechSynthesis" in window))return;
-    var w=document.createTreeWalker($("readerContent"),NodeFilter.SHOW_TEXT),n,seen=0,text="";
-    while((n=w.nextNode())){
-      var e=seen+n.data.length;
-      if(e>offset)text+=n.data.slice(Math.max(0,offset-seen))+(/^(P|H\d|LI|DIV)$/.test(n.parentElement.tagName)?" ":"");
-      seen=e;
-    }
-    var parts=text.replace(/\s+/g," ").trim().match(/[^.!?…]+[.!?…]*\s*/g),chunks=[],cur="";
-    if(!parts)return;
-    parts.forEach(function(p){if((cur+p).length>240&&cur){chunks.push(cur.trim());cur=p}else cur+=p});
-    if(cur.trim())chunks.push(cur.trim());
-    stopReaderVoice();
-    setTimeout(function(){readerState.voice={playing:true,paused:false,chunks:chunks,pos:0,cursor:offset};speakReaderChunk()},60);
-  }
-  function wireTap(){
-    var c=$("readerContent");
-    c.addEventListener("click",function(e){
-      if(!readerState.voice.playing||e.target.closest("a")||!window.getSelection().isCollapsed)return;
-      var o=offsetAt(e.clientX,e.clientY);if(o!=null)readFrom(o);
-    });
-    c.addEventListener("dblclick",function(e){
-      var o=offsetAt(e.clientX,e.clientY);if(o!=null){window.getSelection().removeAllRanges();readFrom(o)}
-    });
-  }
-
-  /* conforto: temporizador, régua, meta diária */
-  var timer=null;
-  var ruler=el("div",{id:"ruler","aria-hidden":"true"});ruler.hidden=true;document.body.appendChild(ruler);
-  function moveRuler(e){if(!ruler.hidden&&e.target.closest&&e.target.closest("#readerContent"))ruler.style.top=(e.clientY-18)+"px"}
-  document.addEventListener("pointermove",moveRuler);document.addEventListener("pointerdown",moveRuler);
-  function today(d){d=d||new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
-  function goalText(){
-    var log=pref("dias")||{},goal=pref("meta")||30,streak=0,d=new Date();
-    if(!log[today(d)])d.setDate(d.getDate()-1);
-    while(log[today(d)]>=60){streak++;d.setDate(d.getDate()-1)}
-    return "Hoje: "+Math.floor((log[today()]||0)/60)+" de "+goal+" min · "+streak+" dia(s) seguido(s)";
-  }
-  var touched=Date.now();
-  ["pointerdown","keydown","wheel","touchmove"].forEach(function(ev){document.addEventListener(ev,function(){touched=Date.now()},{passive:true})});
-  setInterval(function(){
-    if(reading()&&!document.hidden&&(Date.now()-touched<120000||(readerState.voice.playing&&!readerState.voice.paused))){
-      var log=pref("dias")||{};log[today()]=(log[today()]||0)+15;pref("dias",log);
-      var g=$("goalLine");if(g)g.textContent=goalText();
-    }
-  },15000);
-
-  var tools=el("div",{id:"comfortPanel","class":"float-panel"},
-    '<div class="row"><strong>Leitura</strong><button type="button" class="btn" id="comfortClose" aria-label="Fechar">×</button></div>'+
-    '<p id="goalLine"></p><label>Meta diária (min) <input type="number" id="goalInput" min="5" max="600" step="5"></label>'+
-    '<label><input type="checkbox" id="rulerOn"> Régua de leitura</label>'+
-    '<label>Parar a voz em <select id="sleepPick"><option value="0">sem limite</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>'+
-    '<p><small>Toque numa palavra com a voz ligada para continuar dali (dois toques para começar).</small></p>');
-  tools.hidden=true;document.body.appendChild(tools);
-  $("comfortClose").onclick=function(){tools.hidden=true};
-  $("goalInput").onchange=function(){pref("meta",Math.max(5,+this.value||30));$("goalLine").textContent=goalText()};
-  $("rulerOn").onchange=function(){ruler.hidden=!this.checked;ruler.style.top="40%"};
-  $("sleepPick").onchange=function(){
-    clearTimeout(timer);
-    if(+this.value)timer=setTimeout(function(){stopReaderVoice("Temporizador: leitura parada.");$("sleepPick").value="0"},this.value*60000);
-  };
-  function openComfort(){$("goalLine").textContent=goalText();$("goalInput").value=pref("meta")||30;tools.hidden=!tools.hidden}
-
-  var render0=renderReader;
-  renderReader=function(){
-    closeFind();
-    render0.apply(this,arguments);
-    if(!readerState.book){tools.hidden=true;ruler.hidden=true;return}
-    wireTap();
-    var top=document.querySelector("#orgArea .reading-top"),host=top||document.querySelector("#orgArea .reader-bar");
-    var a=el("button",{type:"button","class":"btn",id:"findBtn","aria-label":"Buscar no livro"},"🔍");a.onclick=openFind;
-    var b=el("button",{type:"button","class":"btn",id:"comfortBtn","aria-label":"Meta, régua e temporizador"},"☾");b.onclick=openComfort;
-    if(top){host.insertBefore(a,host.children[2]);host.insertBefore(b,host.children[3])}else{host.appendChild(a);host.appendChild(b)}
-  };
-
-  /* vocabulário: palavras consultadas */
-  var search0=searchDictionary;
-  searchDictionary=function(){
-    var w=$("dictWord").value.trim().toLowerCase().replace(/[^\p{L}\p{M}-]/gu,"");
-    search0();
-    if(w&&readerState.book&&readerState.vocab.indexOf(w)<0){readerState.vocab.unshift(w);renderReaderLists()}
-  };
-
-  /* PDF em modo texto: uma página por trecho, para citar pelo número */
-  var parse0=parseReaderFile;
-  parseReaderFile=function(file,bytes){
-    if(readerExt(file.name)!=="pdf")return parse0(file,bytes);
-    return loadPdf(bytes.slice(0)).then(function(pdf){
-      var chapters=[],chain=Promise.resolve(),chars=0,meta={};
-      chain=chain.then(function(){return pdf.getMetadata().then(function(m){meta=m.info||{}}).catch(function(){})});
-      for(var n=1;n<=pdf.numPages;n++)(function(num){
-        chain=chain.then(function(){
-          setToolProgress(num/pdf.numPages);
-          return pdf.getPage(num).then(function(page){
-            return page.getTextContent().then(function(tc){
-              var parsed=pageLines(tc.items,page.getViewport({scale:1}).width);
-              var md=linesToMarkdown([{lines:parsed.lines,bodySize:parsed.bodySize,pageImages:[]}]);
-              md=md.replace(/<!--[^>]*-->/g,"").trim();chars+=md.length;
-              chapters[num-1]={title:"Página "+num,html:md?md.split(/\n\n+/).map(function(p){
-                var h=p.match(/^(#{1,4})\s+(.*)$/);
-                return h?"<h2>"+esc(h[2])+"</h2>":"<p>"+esc(p)+"</p>";
-              }).join(""):"<p><em>Página sem texto selecionável.</em></p>"};
-            });
-          });
-        });
-      })(n);
-      return chain.then(function(){
-        if(chars/pdf.numPages<40)throw new Error("Este PDF parece escaneado: não há texto para mostrar. Passe pelo OCR antes.");
-        return {title:meta.Title||baseName(file.name),author:meta.Author||"",format:"PDF em modo texto",kind:"pages",chapters:chapters,
-          note:"O número é o da página do arquivo, que pode diferir do impresso. Tabelas e fórmulas podem sair erradas."};
-      });
-    });
-  };
-  TOOL_CFG.reader.accept=".pdf,"+TOOL_CFG.reader.accept;
-  TOOL_CFG.reader.dropSub="PDF · "+TOOL_CFG.reader.dropSub;
-})();
-
-/* ---------- arrastar páginas; OCR que devolve PDF pesquisável ---------- */
-(function(){
-  var grid0=renderOrgGrid;
-  renderOrgGrid=function(){
-    grid0();
-    var cards=Array.prototype.slice.call(document.querySelectorAll("#orgGrid .org-page"));
-    cards.forEach(function(card,i){
-      var cv=card.querySelector("canvas");
-      cv.style.touchAction="none";cv.style.cursor="grab";cv.title="Arraste para mudar de lugar";
-      cv.onpointerdown=function(e){cv.setPointerCapture(e.pointerId);card.style.opacity=".5"};
-      cv.onpointercancel=function(){card.style.opacity=""};
-      cv.onpointerup=function(e){
-        card.style.opacity="";
-        var hit=document.elementFromPoint(e.clientX,e.clientY),over=hit&&hit.closest("#orgGrid .org-page"),j=cards.indexOf(over);
-        if(j<0||j===i)return;
-        toolState.org.splice(j,0,toolState.org.splice(i,1)[0]);renderOrgGrid();
-      };
-    });
-  };
-
-  var btn=document.createElement("button");
-  btn.type="button";btn.className="btn";btn.id="searchablePdf";btn.textContent="Gerar PDF pesquisável";
-  $("ocrOptions").appendChild(btn);
-  btn.onclick=function(){
-    var file=state.file;
-    if(!file){setStatus("Primeiro escolha um PDF ou uma imagem.",true);return}
-    if(state.busy){setStatus("Espere a conversão atual terminar.",true);return}
-    var isPdf=isPdfFile(file);
-    state.busy=true;btn.disabled=true;setProgress(0.03);setStatus("Preparando o PDF pesquisável…");
-    requirePdfLib();
-    Promise.all([fileBytes(file),getOcrWorker($("ocrLang").value)]).then(function(r){
-      var worker=r[1],parts=[];
-      function ocr(canvas,dpi){
-        return worker.setParameters({user_defined_dpi:String(Math.round(dpi))})
-          .then(function(){return worker.recognize(canvas,{},{pdf:true})})
-          .then(function(res){parts.push(new Uint8Array(res.data.pdf))});
-      }
-      var work;
-      if(isPdf){
-        work=loadPdf(r[0].slice(0)).then(function(pdf){
-          var chain=Promise.resolve();
-          for(var n=1;n<=pdf.numPages;n++)(function(num){
-            chain=chain.then(function(){
-              setStatus("Página "+num+" de "+pdf.numPages+"…");
-              return pdf.getPage(num).then(function(page){
-                var w=page.getViewport({scale:1}).width;
-                return renderPageCanvas(page,Math.min(w*200/72,2000),4).then(function(c){return ocr(c,c.width/(w/72))});
-              });
-            });
-          })(n);
-          return chain;
-        });
-      }else{
-        work=createImageBitmap(file).then(function(img){
-          var c=document.createElement("canvas");c.width=img.width;c.height=img.height;
-          c.getContext("2d").drawImage(img,0,0);return ocr(c,200);
-        });
-      }
-      return work.then(function(){return parts.length>1?mergePdfs(parts):parts[0]});
-    }).then(function(bytes){
-      downloadBlob(new Blob([bytes],{type:"application/pdf"}),baseName(file.name)+"-pesquisavel.pdf");
-      setStatus("Pronto: PDF com o texto pesquisável por cima da imagem. O OCR pode errar palavras.");
-    }).catch(function(err){setStatus("Não consegui gerar o PDF: "+((err&&err.message)||err),true)})
-      .then(function(){state.busy=false;btn.disabled=false;setProgress(null)});
-  };
-})();
-
-/* ---------- Word no leitor: .docx e .doc ---------- */
-(function(){
-  function para(text,level){
-    if(!text.trim())return "";
-    return level?"<h"+level+">"+esc(text)+"</h"+level+">":"<p>"+esc(text)+"</p>";
-  }
-  function book(file,format,sections,note){
-    var chapters=sections.filter(function(s){return s.html}).map(function(s,i){return {title:s.title||"Parte "+(i+1),html:s.html}});
-    if(!chapters.length)throw new Error("Não encontrei texto neste arquivo.");
-    return {title:baseName(file.name),author:"",format:format,kind:"chapters",chapters:chapters,note:note};
-  }
-  function parseDocx(file,bytes){
-    return docxLoad(bytes).then(function(zip){
-      return zip.file("word/document.xml").async("string");
-    }).then(function(xml){
-      var doc=new DOMParser().parseFromString(xml,"application/xml"),sections=[{title:"",html:""}];
-      docxChildren(doc).forEach(function(n){
-        var sec=sections[sections.length-1];
-        if(n.localName==="tbl"){
-          sec.html+="<table>"+wEls(n,"tr").map(function(tr){
-            return "<tr>"+wEls(tr,"tc").map(function(tc){return "<td>"+esc(wEls(tc,"p").map(docxNodeText).join(" "))+"</td>"}).join("")+"</tr>";
-          }).join("")+"</table>";
-          return;
-        }
-        var text=docxNodeText(n),m=String(docxParaStyle(n)||"").match(/^(?:heading|t[ií]tulo|ttulo)\s*([1-6])?/i);
-        if(!text.trim())return;
-        if(m&&(+m[1]||1)===1&&sec.html){sec={title:"",html:""};sections.push(sec)}
-        if(m&&!sec.title)sec.title=text.trim().slice(0,80);
-        sec.html+=para(text,m?Math.min((+m[1]||1)+1,4):0);
-      });
-      return book(file,"Word (DOCX) em modo texto",sections,"Só o texto: imagens, notas de rodapé e a paginação do Word não aparecem.");
-    });
-  }
-
-  /* .doc (Word 97–2003): contêiner OLE; o texto é montado pela tabela de trechos */
-  function docText(bytes){
-    var u=new Uint8Array(bytes),d=new DataView(u.buffer,u.byteOffset,u.byteLength);
-    function u16(o){return d.getUint16(o,true)}
-    function u32(o){return d.getUint32(o,true)}
-    if(u32(0)!==0xE011CFD0)throw new Error("Este arquivo não é um .doc do Word que eu consiga ler. Abra no Word e salve como .docx.");
-    var size=1<<u16(30),mini=1<<u16(32),cutoff=u32(56);
-    function at(s){return (s+1)*size}
-    var difat=[],i,s;
-    for(i=0;i<109;i++)difat.push(u32(76+i*4));
-    s=u32(68);
-    for(var k=u32(72);k>0&&s<0xFFFFFFFA;k--){for(i=0;i<size/4-1;i++)difat.push(u32(at(s)+i*4));s=u32(at(s)+size-4)}
-    var fat=[];
-    difat.forEach(function(x){if(x<0xFFFFFFFA)for(var j=0;j<size/4;j++)fat.push(u32(at(x)+j*4))});
-    function chain(start,table,read,unit,len){
-      var out=new Uint8Array(len),pos=0,x=start;
-      while(x<0xFFFFFFFA&&pos<len){var p=read(x).subarray(0,Math.min(unit,len-pos));out.set(p,pos);pos+=p.length;x=table[x]}
-      return out;
-    }
-    function sector(x){return u.subarray(at(x),at(x)+size)}
-    function count(x){var n=0;while(x<0xFFFFFFFA&&n<fat.length){n++;x=fat[x]}return n}
-    var dirStart=u32(48),dir=chain(dirStart,fat,sector,size,count(dirStart)*size),dv=new DataView(dir.buffer),entries={},root;
-    for(i=0;i+128<=dir.length;i+=128){
-      var nl=dv.getUint16(i+64,true),name="";
-      for(var c=0;c<nl/2-1;c++)name+=String.fromCharCode(dv.getUint16(i+c*2,true));
-      var e={start:dv.getUint32(i+116,true),len:dv.getUint32(i+120,true)};
-      if(dir[i+66]===5)root=e;else if(dir[i+66]===2)entries[name]=e;
-    }
-    var ms=root?chain(root.start,fat,sector,size,root.len):null,mfat=[];
-    var mb=chain(u32(60),fat,sector,size,u32(64)*size),mv=new DataView(mb.buffer);
-    for(i=0;i+4<=mb.length;i+=4)mfat.push(mv.getUint32(i,true));
-    function stream(n){
-      var e=entries[n];if(!e)return null;
-      if(e.len>=cutoff)return chain(e.start,fat,sector,size,e.len);
-      return chain(e.start,mfat,function(x){return ms.subarray(x*mini,(x+1)*mini)},mini,e.len);
-    }
-    var wd=stream("WordDocument");
-    if(!wd)throw new Error("Este arquivo não é um documento do Word.");
-    var w=new DataView(wd.buffer,wd.byteOffset,wd.byteLength),flags=w.getUint16(10,true);
-    if(flags&0x100)throw new Error("Este .doc está protegido por senha.");
-    if(w.getUint16(2,true)<101)throw new Error("Este .doc é de uma versão muito antiga do Word. Salve como .docx.");
-    var tb=stream(flags&0x200?"1Table":"0Table"),t=new DataView(tb.buffer,tb.byteOffset,tb.byteLength);
-    var o=w.getUint32(418,true),end=o+w.getUint32(422,true),ccp=w.getUint32(76,true);
-    while(o<end&&tb[o]===1)o+=3+t.getInt16(o+1,true);
-    if(tb[o]!==2)throw new Error("Não consegui ler o texto deste .doc. Salve como .docx.");
-    var lcb=t.getUint32(o+1,true),n=(lcb-4)/12,cps=o+5,pcd=cps+(n+1)*4,text="";
-    var ansi=new TextDecoder("windows-1252"),uni=new TextDecoder("utf-16le");
-    for(i=0;i<n;i++){
-      var a=t.getUint32(cps+i*4,true),b=Math.min(t.getUint32(cps+(i+1)*4,true),ccp);
-      if(b<=a)continue;
-      var fc=t.getUint32(pcd+i*8+2,true);
-      if(fc&0x40000000){var p=(fc&0x3fffffff)/2;text+=ansi.decode(wd.subarray(p,p+b-a))}
-      else text+=uni.decode(wd.subarray(fc,fc+(b-a)*2));
-    }
-    /* campos: fica o resultado, sai o código */
-    var prev;
-    do{prev=text;text=text.replace(/\x13[^\x13\x14\x15]*(?:\x14([^\x13\x14\x15]*))?\x15/g,"$1")}while(text!==prev);
-    return text.replace(/\x07\x07/g,"\r").replace(/\x07/g," | ").replace(/[\x0b\x0c]/g,"\r").replace(/\x1e/g,"-").replace(/[\x00-\x08\x0e-\x1f]/g,"");
-  }
-  function parseDoc(file,bytes){
-    var html=docText(bytes).split("\r").map(function(p){return para(p,0)}).filter(Boolean),sections=[];
-    for(var i=0;i<html.length;i+=40)sections.push({title:"",html:html.slice(i,i+40).join("")});
-    return book(file,"Word antigo (DOC) em modo texto",sections,"Só o texto: títulos, tabelas e imagens perdem a formatação.");
-  }
-
-  var parse0=parseReaderFile;
-  parseReaderFile=function(file,bytes){
-    var ext=readerExt(file.name);
-    if(ext!=="docx"&&ext!=="doc")return parse0(file,bytes);
-    return new Promise(function(ok){ok(ext==="docx"?parseDocx(file,bytes):parseDoc(file,bytes))});
-  };
-  TOOL_CFG.reader.accept=".docx,.doc,"+TOOL_CFG.reader.accept;
-  TOOL_CFG.reader.dropSub="DOCX · DOC · "+TOOL_CFG.reader.dropSub;
-})();
-
-/* ---------- quadrinhos: deslizar, zoom, modo mangá, páginas lado a lado ---------- */
-(function(){
-  function get(k){try{return localStorage.getItem("esc."+k)==="1"}catch(e){return false}}
-  function set(k,v){try{localStorage.setItem("esc."+k,v?"1":"0")}catch(e){}}
-  var manga=get("manga"),dupla=get("dupla");
-  function isComic(){var b=readerState.book;return !!(b&&b.chapters[0]&&b.chapters[0].html&&b.chapters[0].html.indexOf("reader-page-img")>=0)}
-  function two(){return dupla&&window.innerWidth>=900}
-  function go(dir){
-    var i=readerState.idx+dir*(two()?2:1),last=readerState.book.chapters.length-1;
-    if(i>last&&dir>0)return;
-    showReaderChapter(Math.max(0,i));
-  }
-  var show0=showReaderChapter;
-  showReaderChapter=function(i){
-    show0.apply(this,arguments);
-    if(!isComic())return;
-    var c=$("readerContent"),ch=readerState.book.chapters,n=readerState.idx;
-    c.classList.remove("zoomed");
-    c.classList.toggle("dupla",two()&&n+1<ch.length);
-    c.classList.toggle("manga",manga);
-    if(two()&&n+1<ch.length){
-      c.insertAdjacentHTML("beforeend",ch[n+1].html);
-      $("readerPos").textContent="Páginas "+(n+1)+"–"+(n+2)+" de "+ch.length;
-      $("readerNext").disabled=n+2>=ch.length;
-    }
-    c.scrollTop=0;
-  };
-  function toggle(label,on,fn){
-    var b=document.createElement("button");b.type="button";b.className="btn comic-opt";b.textContent=label;
-    b.setAttribute("aria-pressed",on);b.onclick=function(){var v=fn();b.setAttribute("aria-pressed",v);showReaderChapter(readerState.idx)};
-    return b;
-  }
-  var render0=renderReader;
-  renderReader=function(){
-    render0.apply(this,arguments);
-    var comic=isComic();
-    document.body.classList.toggle("is-comic",comic);
-    if(!comic)return;
-    $("readerPrev").onclick=function(){go(-1)};
-    $("readerNext").onclick=function(){go(1)};
-    var bar=document.createElement("div");bar.className="comic-bar";
-    bar.appendChild(toggle("Modo mangá",manga,function(){manga=!manga;set("manga",manga);return manga}));
-    bar.appendChild(toggle("Duas páginas",dupla,function(){dupla=!dupla;set("dupla",dupla);return dupla})).classList.add("only-wide");
-    var shell=$("readerShell");shell.parentNode.insertBefore(bar,shell);
-    var c=$("readerContent"),x=null,y=0,tap=0;
-    c.addEventListener("pointerdown",function(e){x=e.isPrimary?e.clientX:null;y=e.clientY});
-    c.addEventListener("pointercancel",function(){x=null});
-    c.addEventListener("pointerup",function(e){
-      if(x===null)return;
-      var dx=e.clientX-x,dy=e.clientY-y;x=null;
-      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){
-        if(!c.classList.contains("zoomed"))go((dx<0?1:-1)*(manga?-1:1));
-        return;
-      }
-      if(Math.abs(dx)<10&&Math.abs(dy)<10){
-        if(e.timeStamp-tap<350){
-          var r=c.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
-          c.classList.toggle("zoomed");
-          if(c.classList.contains("zoomed")){c.scrollLeft=(c.scrollWidth-c.clientWidth)*fx;c.scrollTop=(c.scrollHeight-c.clientHeight)*fy}
-          tap=0;
-        }else tap=e.timeStamp;
-      }
-    });
-    c.addEventListener("dragstart",function(e){e.preventDefault()});
-    showReaderChapter(readerState.idx);
-  };
-  document.addEventListener("keydown",function(e){
-    var c=$("readerContent");
-    if(!c||c.offsetParent===null||!isComic()||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
-    if(e.key==="ArrowRight")go(manga?-1:1);
-    else if(e.key==="ArrowLeft")go(manga?1:-1);
-  });
-})();
 })();

@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700;800&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="assets/css/escrivaninha.css">
 </head>
 <body>
@@ -19,6 +20,7 @@
     <a class="brand" href="#topo"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><span>Escrivaninha<small>documentos no navegador</small></span></a>
     <nav class="main" aria-label="Seções">
       <a href="#ferramentas">Ferramentas</a>
+      <a href="#formulas">Fórmulas</a>
       <a href="#formatacao">Formatação</a>
       <a href="#ocr-info">OCR</a>
       <a href="#faq">Limites e perguntas</a>
@@ -45,6 +47,7 @@
       </div>
       <div class="ribbon-group" role="group" aria-label="Ler e formatar">
         <button type="button" data-open-tool="reader"><span class="ric">LER</span>Ler livro</button>
+        <button type="button" data-open-tool="latex"><span class="ric">Σ</span>Fórmulas LaTeX</button>
         <button type="button" data-open-tool="format"><span class="ric">¶</span>Formatar</button>
       </div>
     </div>
@@ -67,6 +70,7 @@
         <nav class="app-pills" aria-label="Categorias">
           <a class="on" href="#converterCard">Converter</a>
           <a href="#ferramentas">Ferramentas</a>
+          <a href="#formulas">Fórmulas</a>
           <a href="#formatacao">Formatação</a>
           <a href="#ocr-info">OCR</a>
           <a href="#faq">Mais</a>
@@ -204,13 +208,52 @@
       </div>
     </section>
 
+    <section class="block" id="formulas">
+      <div class="sec-head">
+        <h2>Editor visual de fórmulas</h2>
+        <p>Escolha um modelo, preencha os campos como escreveria no papel e confira a prévia grande. O código LaTeX fica escondido no fim, só para copiar ou baixar — você não precisa digitar comando nenhum para o uso comum. Nada sai do seu aparelho; a prévia usa a biblioteca KaTeX carregada por CDN e, sem rede, mostra o código legível no lugar.</p>
+      </div>
+
+      <div class="card latex-card">
+        <p class="mini-label" id="latexPreviewLabel">Sua fórmula</p>
+        <div class="latex-preview latex-preview-big" id="latexPreview" role="img" aria-labelledby="latexPreviewLabel" aria-label="Prévia da fórmula"></div>
+        <p class="tool-status" id="latexStatus" role="status" aria-live="polite"></p>
+
+        <h3 class="latex-step">1 · Escolha o modelo</h3>
+        <div class="latex-models" id="latexModels" role="group" aria-label="Modelos de fórmula"></div>
+
+        <h3 class="latex-step">2 · Preencha os campos</h3>
+        <p class="latex-hint">Escreva como no papel: <span class="mono">x^2</span>, <span class="mono">x_i</span>, <span class="mono">a*b</span>, <span class="mono">sqrt(x)</span>, <span class="mono">pi</span>, <span class="mono">alpha</span>. Os botões de símbolos escrevem no campo em que você está.</p>
+        <div class="latex-fields" id="latexFields"></div>
+
+        <h3 class="latex-step">3 · Símbolos, se precisar</h3>
+        <div class="latex-toolbar" id="latexToolbar" aria-label="Símbolos para inserir no campo"></div>
+
+        <div class="tool-actions latex-actions">
+          <button class="btn primary" id="latexCopy" type="button">Copiar LaTeX</button>
+          <button class="btn" id="latexCopyDisplay" type="button">Copiar com $$…$$</button>
+          <button class="btn dark" id="latexDownload" type="button">Baixar .tex</button>
+          <button class="btn" id="latexClear" type="button">Limpar</button>
+        </div>
+
+        <details class="latex-code">
+          <summary>Ver o código LaTeX (só para copiar, conferir ou colar código pronto)</summary>
+          <label class="mini-label" for="latexInput">Código LaTeX gerado</label>
+          <textarea id="latexInput" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"
+            aria-describedby="latexHint"
+            placeholder="O código da fórmula aparece aqui."></textarea>
+          <p class="latex-hint" id="latexHint">Editar aqui troca a fórmula pelo código colado, sem passar pelos campos guiados. Voltar a mexer num campo guiado remonta a fórmula pelo modelo. O .tex baixado é um documento mínimo compilável (article + amsmath) com a fórmula em destaque.</p>
+        </details>
+      </div>
+    </section>
+
     <section class="block" id="ferramentas">
       <div class="sec-head">
         <h2>Caixa de ferramentas</h2>
         <p>PDF e DOCX (Word atual; .doc antigo precisa ser salvo como .docx antes), mais o leitor de e-books e documentos. Tudo roda no seu navegador — nenhum arquivo é enviado para servidor, exceto o código DOI quando você pede uma referência por ele.</p>
       </div>
       <div class="tool-search">
-        <input type="search" id="toolSearch" placeholder="Buscar ferramenta — ex.: juntar, assinar, epub, referência…" aria-label="Buscar ferramenta">
+        <input type="search" id="toolSearch" placeholder="Buscar ferramenta — ex.: juntar, assinar, epub, referência, fórmula…" aria-label="Buscar ferramenta">
         <span id="toolSearchCount"></span>
       </div>
       <div id="toolGrid"></div>
@@ -462,7 +505,7 @@
       <details class="faq"><summary>Funciona com artigo em duas colunas?</summary>
         <p>Sim: quando a página tem duas colunas, a leitura segue a coluna da esquerda inteira e depois a da direita, com título e resumo de largura total na frente. Mesmo assim, confira trechos críticos no original ao lado.</p></details>
       <details class="faq"><summary>E tabelas e fórmulas?</summary>
-        <p>Tabelas simples, com colunas bem separadas, viram tabela Markdown. Tabelas complexas e fórmulas podem sair como texto corrido — nesses casos, a imagem da página ou da figura extraída é a referência segura. Confira números sempre no original.</p></details>
+        <p>Tabelas simples, com colunas bem separadas, viram tabela Markdown. Tabelas complexas e fórmulas podem sair como texto corrido — nesses casos, a imagem da página ou da figura extraída é a referência segura. Confira números sempre no original. Para montar ou corrigir uma fórmula, use o <a href="#formulas">editor visual de fórmulas</a> aqui da frente: escolha o modelo, preencha os campos como no papel, confira a prévia grande e copie com ou sem $$…$$ ou baixe o .tex — o código fica escondido, só para copiar/exportar. A prévia usa a biblioteca KaTeX por CDN; sem rede, ela mostra o código LaTeX legível e copiar/baixar continuam funcionando.</p></details>
       <details class="faq"><summary>Por que baixar .zip em vez de só .md?</summary>
         <p>Porque as imagens vão em arquivos separados, numa pasta <span class="mono">images/</span>. O .md fica leve (só texto e links para as imagens) e quem recebe só abre a imagem se precisar dela. Baixando só o .md, os links de imagem apontam para arquivos que não foram junto.</p></details>
       <details class="faq"><summary>O OCR acerta sempre?</summary>
@@ -519,6 +562,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script src="assets/js/escrivaninha.js"></script>
 </body>
 </html>
