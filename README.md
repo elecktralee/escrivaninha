@@ -1,6 +1,6 @@
 # Escrivaninha
 
-Caixa de ferramentas de documentos no navegador: conversão de PDF para Markdown, OCR, edição e organização de PDF/DOCX, editor de fórmulas LaTeX com prévia, formatação acadêmica, referência por DOI e leitor de livros e documentos.
+Caixa de ferramentas de documentos no navegador: conversão de PDF para Markdown, OCR, edição e organização de PDF/DOCX, editor visual de fórmulas LaTeX com prévia, gerador visual de tabelas APA/LaTeX (booktabs) e Markdown, formatação acadêmica, referência por DOI e leitor de livros e documentos.
 
 ## Como abrir
 

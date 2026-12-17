@@ -1438,3 +1438,32 @@ html,body{overflow-x:clip}
   .latex-model{flex:1 1 42%}
   .latex-fields{grid-template-columns:1fr 1fr}
 }
+
+/* Gerador visual de tabelas APA/LaTeX */
+.table-meta{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px}
+.table-meta label{display:grid;gap:6px;font-size:.93rem;font-weight:700;color:var(--muted);min-width:0}
+.table-meta label.wide{grid-column:span 2}
+.table-meta input,.table-meta select,.table-meta textarea,#tablePaste{border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:inherit;padding:10px 12px;font:inherit;min-height:44px;width:100%;box-sizing:border-box}
+.table-meta textarea,#tablePaste{resize:vertical}
+.table-meta label.check{display:flex;align-items:center;gap:8px;padding-top:24px}
+.table-meta label.check input{width:20px;height:20px;min-height:20px;accent-color:var(--accent)}
+.table-meta input:focus,.table-meta select:focus,.table-meta textarea:focus,#tablePaste:focus{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+.apa-preview{background:#fff;color:#111;border:1px solid var(--line2);border-radius:10px;padding:22px;overflow:auto;margin-bottom:4px;font-family:Georgia,'Times New Roman',serif}
+.apa-preview .apa-num{font-weight:700;margin:0 0 2px}
+.apa-preview .apa-title{font-style:italic;margin:0 0 14px}
+.apa-preview table{border-collapse:collapse;width:100%;font-size:1rem}
+.apa-preview th,.apa-preview td{padding:7px 12px;border:none}
+.apa-preview thead th{border-top:1.6px solid #111;border-bottom:.8px solid #111;font-weight:400}
+.apa-preview tbody tr:last-child td{border-bottom:1.6px solid #111}
+.apa-preview .apa-note{margin:10px 0 0;font-size:.92rem}
+.apa-preview .apa-note em{font-style:italic}
+.table-grid-wrap{overflow:auto;padding:4px 2px 10px}
+.table-grid{display:grid;gap:6px;min-width:min-content}
+.table-grid input{border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:inherit;padding:9px 10px;font:inherit;min-height:44px;min-width:120px;box-sizing:border-box}
+.table-grid input.head{font-weight:700;background:var(--accent-soft)}
+.table-grid input:focus{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+[data-theme="glass"] .table-meta input,[data-theme="glass"] .table-meta select,[data-theme="glass"] .table-meta textarea,[data-theme="glass"] #tablePaste,[data-theme="glass"] .table-grid input{background:#fff;border-color:#dfe7ef;border-radius:12px}
+[data-theme="glass"] .apa-preview{border-color:#dfe7ef;border-radius:16px}
+@media(max-width:760px){.table-meta{grid-template-columns:1fr 1fr}.table-meta label.wide{grid-column:span 2}.apa-preview{padding:16px 12px}}
+@media(max-width:560px){.table-meta{grid-template-columns:1fr}.table-meta label.wide{grid-column:span 1}.table-meta label.check{padding-top:0}.table-grid input{min-width:104px}}
+@media(prefers-reduced-motion:reduce){.table-card *{transition:none!important}}

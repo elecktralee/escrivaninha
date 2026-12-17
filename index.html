@@ -21,6 +21,7 @@
     <nav class="main" aria-label="Seções">
       <a href="#ferramentas">Ferramentas</a>
       <a href="#formulas">Fórmulas</a>
+      <a href="#tabelas">Tabelas</a>
       <a href="#formatacao">Formatação</a>
       <a href="#ocr-info">OCR</a>
       <a href="#faq">Limites e perguntas</a>
@@ -48,6 +49,7 @@
       <div class="ribbon-group" role="group" aria-label="Ler e formatar">
         <button type="button" data-open-tool="reader"><span class="ric">LER</span>Ler livro</button>
         <button type="button" data-open-tool="latex"><span class="ric">Σ</span>Fórmulas LaTeX</button>
+        <button type="button" data-open-tool="table"><span class="ric">▤</span>Tabelas APA</button>
         <button type="button" data-open-tool="format"><span class="ric">¶</span>Formatar</button>
       </div>
     </div>
@@ -71,6 +73,7 @@
           <a class="on" href="#converterCard">Converter</a>
           <a href="#ferramentas">Ferramentas</a>
           <a href="#formulas">Fórmulas</a>
+          <a href="#tabelas">Tabelas</a>
           <a href="#formatacao">Formatação</a>
           <a href="#ocr-info">OCR</a>
           <a href="#faq">Mais</a>
@@ -247,13 +250,78 @@
       </div>
     </section>
 
+    <section class="block" id="tabelas">
+      <div class="sec-head">
+        <h2>Gerador visual de tabelas APA/LaTeX</h2>
+        <p>Monte clicando e digitando nas células, ou cole dados de planilha. A prévia segue o estilo APA 7: título acima, sem linhas verticais, só as horizontais principais e nota abaixo. O código LaTeX (booktabs) e o Markdown ficam escondidos no fim, só para copiar ou baixar.</p>
+      </div>
+      <div class="card latex-card table-card">
+        <p class="mini-label">Sua tabela</p>
+        <div class="apa-preview" id="tablePreview" aria-live="polite"></div>
+        <p class="tool-status" id="tableStatus" role="status" aria-live="polite"></p>
+
+        <h3 class="latex-step">1 · Título e nota</h3>
+        <div class="table-meta">
+          <label>Número<input id="tableNumber" type="text" value="1" autocomplete="off"></label>
+          <label class="wide">Título da tabela<input id="tableTitle" type="text" value="Médias e desvios-padrão por grupo" autocomplete="off"></label>
+          <label class="wide">Nota (abaixo da tabela)<textarea id="tableNote" rows="2" placeholder="Ex.: N = 120. Valores entre parênteses são desvios-padrão."></textarea></label>
+          <label>Alinhamento<select id="tableAlign">
+            <option value="apa" selected>APA: 1ª coluna à esquerda, demais centradas</option>
+            <option value="left">Tudo à esquerda</option>
+            <option value="center">Tudo centrado</option>
+            <option value="right">Tudo à direita</option>
+          </select></label>
+          <label>Casas decimais<select id="tableDecimals">
+            <option value="" selected>Não mexer nos números</option>
+            <option value="0">0</option><option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option>
+          </select></label>
+          <label class="check"><input id="tableComma" type="checkbox"> Vírgula decimal (3,14)</label>
+        </div>
+
+        <h3 class="latex-step">2 · Células</h3>
+        <p class="latex-hint">A primeira linha é o cabeçalho. Digite direto nas células; a prévia muda na hora.</p>
+        <div class="table-grid-wrap"><div id="tableGrid" role="group" aria-label="Células da tabela"></div></div>
+        <div class="tool-actions">
+          <button class="btn" id="tableAddRow" type="button">＋ Linha</button>
+          <button class="btn" id="tableRemoveRow" type="button">− Linha</button>
+          <button class="btn" id="tableAddCol" type="button">＋ Coluna</button>
+          <button class="btn" id="tableRemoveCol" type="button">− Coluna</button>
+        </div>
+
+        <h3 class="latex-step">3 · Ou cole dados prontos</h3>
+        <label class="mini-label" for="tablePaste">Dados colados (planilha, TSV ou CSV)</label>
+        <textarea id="tablePaste" rows="4" spellcheck="false" placeholder="Cole aqui linhas de Excel/Google Planilhas, ou CSV com vírgula/ponto e vírgula. A primeira linha vira cabeçalho."></textarea>
+        <div class="tool-actions">
+          <button class="btn" id="tableUsePaste" type="button">Usar dados colados</button>
+        </div>
+
+        <div class="tool-actions latex-actions">
+          <button class="btn primary" id="tableCopyLatex" type="button">Copiar LaTeX booktabs</button>
+          <button class="btn" id="tableCopyMd" type="button">Copiar Markdown</button>
+          <button class="btn dark" id="tableDownloadTex" type="button">Baixar .tex</button>
+          <button class="btn dark" id="tableDownloadMd" type="button">Baixar .md</button>
+          <button class="btn" id="tableClear" type="button">Limpar</button>
+        </div>
+
+        <details class="latex-code">
+          <summary>Ver o código gerado (só para copiar ou conferir)</summary>
+          <label class="mini-label" for="tableLatexOut">LaTeX booktabs</label>
+          <textarea id="tableLatexOut" rows="10" readonly spellcheck="false"></textarea>
+          <label class="mini-label" for="tableMdOut">Markdown</label>
+          <textarea id="tableMdOut" rows="8" readonly spellcheck="false"></textarea>
+          <p class="latex-hint">No LaTeX, o pacote booktabs precisa estar no preâmbulo: <span class="mono">\usepackage{booktabs}</span>. O .tex baixado já é um documento mínimo compilável com ele.</p>
+        </details>
+      </div>
+    </section>
+
     <section class="block" id="ferramentas">
       <div class="sec-head">
         <h2>Caixa de ferramentas</h2>
         <p>PDF e DOCX (Word atual; .doc antigo precisa ser salvo como .docx antes), mais o leitor de e-books e documentos. Tudo roda no seu navegador — nenhum arquivo é enviado para servidor, exceto o código DOI quando você pede uma referência por ele.</p>
       </div>
       <div class="tool-search">
-        <input type="search" id="toolSearch" placeholder="Buscar ferramenta — ex.: juntar, assinar, epub, referência, fórmula…" aria-label="Buscar ferramenta">
+        <input type="search" id="toolSearch" placeholder="Buscar ferramenta — ex.: juntar, assinar, epub, referência, fórmula, tabela…" aria-label="Buscar ferramenta">
         <span id="toolSearchCount"></span>
       </div>
       <div id="toolGrid"></div>

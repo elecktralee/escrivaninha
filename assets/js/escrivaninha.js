@@ -1239,6 +1239,8 @@ var TOOLS=[
   desc:"Cole o texto, escolha o manual (APA 7 padrão), referência por DOI e exporte."},
  {id:"latex",cat:"Ler e formatar",icon:"Σ",color:"#6b4fa1",title:"Editor de fórmulas LaTeX",
   desc:"Escolha o modelo, preencha os campos como no papel e veja a prévia grande. Código LaTeX só para copiar/baixar."},
+ {id:"table",cat:"Ler e formatar",icon:"▤",color:"#2e6b4f",title:"Gerador de tabelas APA/LaTeX",
+  desc:"Monte clicando nas células ou cole da planilha: prévia APA 7, LaTeX booktabs e Markdown para copiar/baixar."},
  {id:"pdfjpg",cat:"Converter",icon:"JPG",color:"#a03d63",title:"PDF para JPG",
   desc:"Cada página vira uma imagem JPG, baixada em .zip."},
  {id:"imgpdf",cat:"Converter",icon:"PDF",color:"#6b4fa1",title:"JPG/PNG para PDF",
@@ -1354,6 +1356,13 @@ function selectTool(id,btn){
     var calm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     $("formulas").scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
     setTimeout(function(){var f=document.querySelector("#latexFields input");if(f)f.focus({preventScroll:true})},calm?50:450);
+    return;
+  }
+  if(id==="table"){
+    $("toolPanel").classList.remove("show");
+    var calmT=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("tabelas").scrollIntoView({behavior:calmT?"auto":"smooth",block:"start"});
+    setTimeout(function(){var f=document.querySelector("#tableGrid input");if(f)f.focus({preventScroll:true})},calmT?50:450);
     return;
   }
   if(id==="md"||id==="ocr"){
@@ -6817,6 +6826,245 @@ function wireLatex(){
   selectModel(currentModel,false);
 }
 wireLatex();
+
+/* ---------- gerador visual de tabelas APA/LaTeX ---------- */
+/*TABLE-PURE-START*/
+function escapeLatexText(s){
+  return String(s==null?"":s)
+    .replace(/\\/g,"\u0001")
+    .replace(/&/g,"\\&").replace(/%/g,"\\%").replace(/\$/g,"\\$")
+    .replace(/#/g,"\\#").replace(/_/g,"\\_")
+    .replace(/\{/g,"\\{").replace(/\}/g,"\\}")
+    .replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}")
+    .replace(/\u0001/g,"\\textbackslash{}");
+}
+function escapeMarkdownText(s){
+  return String(s==null?"":s).replace(/\r?\n/g," ")
+    .replace(/\\/g,"\\\\").replace(/\|/g,"\\|")
+    .replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function parseDelimitedTable(text){
+  var raw=String(text||"").replace(/\r\n?/g,"\n").trim();
+  if(!raw)return[];
+  var lines=raw.split("\n").filter(function(l){return l.trim()!==""});
+  if(!lines.length)return[];
+  var delim="\t";
+  if(lines[0].indexOf("\t")<0){
+    var semis=(lines[0].match(/;/g)||[]).length, commas=(lines[0].match(/,/g)||[]).length;
+    delim=semis>commas?";":",";
+  }
+  function parseLine(line){
+    if(delim==="\t")return line.split("\t").map(function(c){return c.trim()});
+    var out=[],cur="",quoted=false;
+    for(var i=0;i<line.length;i++){
+      var ch=line[i];
+      if(quoted){
+        if(ch==='"'&&line[i+1]==='"'){cur+='"';i++}
+        else if(ch==='"')quoted=false;
+        else cur+=ch;
+      }else if(ch==='"')quoted=true;
+      else if(ch===delim){out.push(cur.trim());cur=""}
+      else cur+=ch;
+    }
+    out.push(cur.trim());return out;
+  }
+  var rows=lines.map(parseLine);
+  var width=Math.max.apply(null,rows.map(function(r){return r.length}));
+  return rows.map(function(r){while(r.length<width)r.push("");return r});
+}
+function formatTableCell(value,decimals,comma,isHeader){
+  var s=String(value==null?"":value).trim();
+  if(isHeader||decimals===""||decimals==null)return s;
+  var m=s.match(/^([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))(\s*%)?$/);
+  if(!m)return s;
+  var num=parseFloat(m[1].replace(",","."));
+  if(!isFinite(num))return s;
+  var out=num.toFixed(Number(decimals));
+  if(comma)out=out.replace(".",",");
+  return out+(m[2]?"%":"");
+}
+function tableAlignments(mode,cols){
+  var a=[];
+  for(var i=0;i<cols;i++){
+    if(mode==="left")a.push("l");
+    else if(mode==="center")a.push("c");
+    else if(mode==="right")a.push("r");
+    else a.push(i===0?"l":"c");
+  }
+  return a;
+}
+function normalizeTableState(st){
+  var rows=(st.rows&&st.rows.length?st.rows:[[""]]).map(function(r){return r.slice()});
+  var cols=Math.max(1,Math.max.apply(null,rows.map(function(r){return r.length})));
+  rows.forEach(function(r){while(r.length<cols)r.push("")});
+  if(rows.length<2)rows.push(new Array(cols).fill(""));
+  return {number:String(st.number||"").trim(),title:String(st.title||"").trim(),
+    note:String(st.note||"").trim(),align:st.align||"apa",
+    decimals:st.decimals==null?"":String(st.decimals),comma:!!st.comma,rows:rows,cols:cols};
+}
+function formattedRows(st){
+  return st.rows.map(function(row,ri){
+    return row.map(function(c){return formatTableCell(c,st.decimals,st.comma,ri===0)});
+  });
+}
+function cleanTableNote(note){
+  return String(note||"").replace(/^\s*(nota|note)\.?\s*/i,"").trim();
+}
+function buildTableLatex(rawState){
+  var st=normalizeTableState(rawState),rows=formattedRows(st);
+  var aligns=tableAlignments(st.align,st.cols).join("");
+  var caption=(st.number?"Tabela "+st.number+(st.title?". ":""):"")+st.title;
+  var out=["\\begin{table}[htbp]","\\centering"];
+  if(caption)out.push("\\caption{"+escapeLatexText(caption)+"}");
+  out.push("\\begin{tabular}{"+aligns+"}","\\toprule");
+  out.push(rows[0].map(escapeLatexText).join(" & ")+" \\\\");
+  out.push("\\midrule");
+  rows.slice(1).forEach(function(r){out.push(r.map(escapeLatexText).join(" & ")+" \\\\")});
+  out.push("\\bottomrule","\\end{tabular}");
+  var note=cleanTableNote(st.note);
+  if(note)out.push("\\par\\smallskip{\\small \\textit{Nota.} "+escapeLatexText(note)+"}");
+  out.push("\\end{table}");
+  return out.join("\n");
+}
+function buildTableMarkdown(rawState){
+  var st=normalizeTableState(rawState),rows=formattedRows(st);
+  var aligns=tableAlignments(st.align,st.cols).map(function(a){
+    return a==="l"?":---":a==="r"?"---:":":---:";
+  });
+  var out=[];
+  if(st.number)out.push("**Tabela "+escapeMarkdownText(st.number)+"**");
+  if(st.title)out.push("*"+escapeMarkdownText(st.title)+"*");
+  if(out.length)out.push("");
+  out.push("| "+rows[0].map(escapeMarkdownText).join(" | ")+" |");
+  out.push("| "+aligns.join(" | ")+" |");
+  rows.slice(1).forEach(function(r){out.push("| "+r.map(escapeMarkdownText).join(" | ")+" |")});
+  var note=cleanTableNote(st.note);
+  if(note){out.push("");out.push("*Nota.* "+escapeMarkdownText(note))}
+  return out.join("\n");
+}
+/*TABLE-PURE-END*/
+
+function wireTable(){
+  var preview=$("tablePreview"),gridBox=$("tableGrid"),status=$("tableStatus");
+  if(!preview||!gridBox)return;
+  var rows=[["Grupo","n","Média","DP"],["Controle","60","3.42","0.81"],["Experimental","60","4.07","0.76"]];
+  function setStatus(msg,isErr){status.textContent=msg||"";status.classList.toggle("err",!!isErr)}
+  function state(){
+    return {number:$("tableNumber").value,title:$("tableTitle").value,note:$("tableNote").value,
+      align:$("tableAlign").value,decimals:$("tableDecimals").value,comma:$("tableComma").checked,rows:rows};
+  }
+  function renderPreview(){
+    var st=normalizeTableState(state()),fmt=formattedRows(st),aligns=tableAlignments(st.align,st.cols);
+    preview.innerHTML="";
+    if(st.number){var p=document.createElement("p");p.className="apa-num";p.textContent="Tabela "+st.number;preview.appendChild(p)}
+    if(st.title){var t=document.createElement("p");t.className="apa-title";t.textContent=st.title;preview.appendChild(t)}
+    var table=document.createElement("table");
+    var thead=document.createElement("thead"),htr=document.createElement("tr");
+    fmt[0].forEach(function(c,i){var th=document.createElement("th");th.scope="col";th.textContent=c;
+      th.style.textAlign=aligns[i]==="l"?"left":aligns[i]==="r"?"right":"center";htr.appendChild(th)});
+    thead.appendChild(htr);table.appendChild(thead);
+    var tbody=document.createElement("tbody");
+    fmt.slice(1).forEach(function(row){
+      var tr=document.createElement("tr");
+      row.forEach(function(c,i){var td=document.createElement("td");td.textContent=c;
+        td.style.textAlign=aligns[i]==="l"?"left":aligns[i]==="r"?"right":"center";tr.appendChild(td)});
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);preview.appendChild(table);
+    var note=cleanTableNote(st.note);
+    if(note){var n=document.createElement("p");n.className="apa-note";
+      var em=document.createElement("em");em.textContent="Nota. ";n.appendChild(em);
+      n.appendChild(document.createTextNode(note));preview.appendChild(n)}
+    $("tableLatexOut").value=buildTableLatex(state());
+    $("tableMdOut").value=buildTableMarkdown(state());
+  }
+  function renderGrid(focusCell){
+    gridBox.innerHTML="";
+    var grid=document.createElement("div");grid.className="table-grid";
+    grid.style.gridTemplateColumns="repeat("+rows[0].length+",minmax(120px,1fr))";
+    rows.forEach(function(row,ri){
+      row.forEach(function(cell,ci){
+        var input=document.createElement("input");
+        input.type="text";input.value=cell;input.autocomplete="off";
+        if(ri===0)input.className="head";
+        input.setAttribute("aria-label",(ri===0?"Cabeçalho":"Linha "+ri)+", coluna "+(ci+1));
+        input.addEventListener("input",function(){rows[ri][ci]=input.value;renderPreview()});
+        input.addEventListener("paste",function(ev){
+          var text=(ev.clipboardData||window.clipboardData).getData("text");
+          if(text&&(/[\t\n]/.test(text))){
+            ev.preventDefault();usePasted(text);
+          }
+        });
+        grid.appendChild(input);
+      });
+    });
+    gridBox.appendChild(grid);renderPreview();
+    if(focusCell){
+      var inputs=grid.querySelectorAll("input");
+      var target=inputs[Math.min(focusCell,inputs.length-1)];
+      if(target){target.focus();target.select()}
+    }
+  }
+  function usePasted(text){
+    var parsed=parseDelimitedTable(text);
+    if(!parsed.length){setStatus("Não achei dados para colar. Cole linhas de planilha ou CSV.",true);return}
+    rows=parsed;
+    if(rows.length<2)rows.push(new Array(rows[0].length).fill(""));
+    renderGrid(0);
+    setStatus("Dados colados: "+(rows.length-1)+" linha(s) de dados, "+rows[0].length+" coluna(s). Confira a prévia.");
+  }
+  ["tableNumber","tableTitle","tableNote","tableAlign","tableDecimals","tableComma"].forEach(function(id){
+    $(id).addEventListener("input",renderPreview);
+    $(id).addEventListener("change",renderPreview);
+  });
+  $("tableAddRow").addEventListener("click",function(){
+    rows.push(new Array(rows[0].length).fill(""));renderGrid((rows.length-1)*rows[0].length);
+    setStatus("Linha adicionada no fim.");
+  });
+  $("tableRemoveRow").addEventListener("click",function(){
+    if(rows.length<=2){setStatus("A tabela precisa de pelo menos uma linha de dados.",true);return}
+    rows.pop();renderGrid();setStatus("Última linha removida.");
+  });
+  $("tableAddCol").addEventListener("click",function(){
+    rows.forEach(function(r){r.push("")});renderGrid(rows[0].length-1);setStatus("Coluna adicionada no fim.");
+  });
+  $("tableRemoveCol").addEventListener("click",function(){
+    if(rows[0].length<=1){setStatus("A tabela precisa de pelo menos uma coluna.",true);return}
+    rows.forEach(function(r){r.pop()});renderGrid();setStatus("Última coluna removida.");
+  });
+  $("tableUsePaste").addEventListener("click",function(){usePasted($("tablePaste").value)});
+  function copyText(text,okMsg){
+    function done(){setStatus(okMsg)}
+    function fallback(){
+      var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+      ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+      try{document.execCommand("copy");done()}
+      catch(e){setStatus("Não consegui copiar automaticamente — abra o código gerado e copie de lá.",true)}
+      ta.remove();
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fallback);
+    else fallback();
+  }
+  $("tableCopyLatex").addEventListener("click",function(){copyText(buildTableLatex(state()),"LaTeX booktabs copiado — é só colar no documento.")});
+  $("tableCopyMd").addEventListener("click",function(){copyText(buildTableMarkdown(state()),"Markdown copiado.")});
+  $("tableDownloadTex").addEventListener("click",function(){
+    var doc="\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage{booktabs}\n\\begin{document}\n\n"+
+      buildTableLatex(state())+"\n\n\\end{document}\n";
+    downloadBlob(new Blob([doc],{type:"text/x-tex;charset=utf-8"}),"tabela.tex");
+    setStatus("tabela.tex baixado, já com booktabs no preâmbulo.");
+  });
+  $("tableDownloadMd").addEventListener("click",function(){
+    downloadBlob(new Blob([buildTableMarkdown(state())+"\n"],{type:"text/markdown;charset=utf-8"}),"tabela.md");
+    setStatus("tabela.md baixado.");
+  });
+  $("tableClear").addEventListener("click",function(){
+    rows=[["","",""],["","",""]];
+    $("tableTitle").value="";$("tableNote").value="";$("tablePaste").value="";
+    renderGrid(0);setStatus("Limpo. Digite o cabeçalho e os dados, ou cole da planilha.");
+  });
+  renderGrid();
+}
+wireTable();
 
 /* ---------- sample ---------- */
 $("sampleBtn").addEventListener("click",function(){
