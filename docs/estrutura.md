@@ -9,3 +9,13 @@ O gerador de tabelas APA/LaTeX (`#tabelas`) monta células clicáveis ou dados c
 O conversor tem abas PDF → Markdown, DOCX → Markdown e OCR. O DOCX é lido pela estrutura interna (`word/document.xml`, estilos, numeração, relações, notas e mídia) no navegador, com original/info simplificado ao lado, imagens separadas e perdas declaradas. O leitor também aceita PDF: PDF.js extrai texto por página, usa o sumário interno para capítulos simples quando existe, pede senha pelo motor atual e mostra página escaneada como imagem com aviso de OCR; painel, anotações, dicionário e voz são os mesmos dos outros formatos.
 
 O leitor também abre Markdown (renderização própria segura, sem HTML cru executável nem imagem externa), DOCX estruturado, DOC antigo por extração heurística somente leitura sem macro (com erro claro pedindo DOCX quando não é confiável), CSS como código destacado sem aplicar e SVG sanitizado com imagem, texto embutido e código original como texto.
+
+## Formatação: tabelas, fórmulas, figuras e LaTeX
+
+O corpo do texto aceita, além de Markdown simples: `Tabela: título` + linhas `| a | b |` (+ `Nota: …`), `$$ … $$` para equação em bloco (numerada) e `$…$` na frase, e `Figura: legenda` + `![](fig1)` (+ `Fonte: …`). Os botões "Inserir no texto" escrevem essa sintaxe (tabela do gerador, fórmula do editor, imagem enviada, gráfico de barras/linhas/pizza desenhado em canvas a partir de dados colados). A numeração é automática em `fmtDocument()`; o mesmo modelo de blocos alimenta prévia, DOCX (tabela, imagem embutida), PDF, Markdown e LaTeX (`fmtLatexDocument()`, pdfLaTeX; com figuras sai um .zip com `figuras/`).
+
+Referências sem DOI: tipos tese/dissertação, relatório, trabalho em evento, legislação, norma, jornal, vídeo e slides em `formatOtherRef()` (ABNT e APA 7 completos; demais estilos saem marcados como aproximados).
+
+## Leitor e painéis ampliados
+
+O leitor abre ampliado (`#readerWrap.full`, `setReaderFull()`), com Esc/setas e botão de tela cheia do navegador. Painéis de prévia (`makeExpandable()`) ganham o botão "Ampliar". Enquanto há tela ampliada, o `backdrop-filter` do tema vidro é desligado, porque ele prende elementos `position:fixed`.

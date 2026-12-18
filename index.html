@@ -452,6 +452,35 @@
               <label>Instituição / curso / disciplina<input type="text" id="fmtInstitution" placeholder="Universidade, programa, disciplina…"></label>
               <label>Resumo / abstract<textarea id="fmtAbstract" rows="4" placeholder="Cole o resumo aqui (opcional)"></textarea></label>
               <label>Palavras-chave (separadas por vírgula)<input type="text" id="fmtKeywords" placeholder="cibercondria, autoeficácia, …"></label>
+              <div class="fmt-insert" role="group" aria-label="Inserir no texto">
+                <span class="mini-label">Inserir no texto</span>
+                <div class="fmt-insert-row">
+                  <button type="button" class="btn" id="insTable">+ Tabela</button>
+                  <button type="button" class="btn" id="insEq">+ Fórmula</button>
+                  <button type="button" class="btn" id="insFig">+ Figura</button>
+                  <button type="button" class="btn" id="insChart">+ Gráfico de dados</button>
+                  <button type="button" class="btn" id="insHeads">Detectar títulos</button>
+                </div>
+                <input type="file" id="insFigFile" accept="image/*" multiple hidden>
+                <div class="fmt-chartbox" id="chartBox" hidden>
+                  <div class="tool-opts" style="margin-top:0">
+                    <label>Tipo
+                      <select id="chartType"><option value="bar">Barras</option><option value="line">Linhas</option><option value="pie">Pizza (1 série)</option></select></label>
+                    <label>Título do gráfico<input type="text" id="chartTitle" placeholder="Ex.: Média por grupo"></label>
+                  </div>
+                  <label>Dados (primeira coluna = categorias; cole da planilha ou separe por ; ou vírgula)
+                    <textarea id="chartData" rows="5" spellcheck="false"></textarea></label>
+                  <div class="tool-actions"><button type="button" class="btn primary" id="chartMake">Criar gráfico e inserir</button></div>
+                </div>
+                <ul class="file-list" id="figList"></ul>
+              </div>
+              <details class="faq" style="margin:4px 0 8px">
+                <summary>Como escrever tabelas, fórmulas e figuras no texto</summary>
+                <p class="latex-hint"><strong>Tabela:</strong> uma linha <span class="mono">Tabela: Título</span>, depois as linhas com <span class="mono">| a | b |</span> (a segunda linha é <span class="mono">| --- | --- |</span>) e, se quiser, <span class="mono">Nota: …</span> logo abaixo. Dá para colar direto do gerador de tabelas.<br>
+                <strong>Fórmula:</strong> <span class="mono">$$ E = mc^2 $$</span> em bloco (numerada), ou <span class="mono">$x_i$</span> dentro da frase.<br>
+                <strong>Figura ou gráfico:</strong> <span class="mono">Figura: Legenda</span> e, na linha seguinte, <span class="mono">![](fig1)</span>; o botão + Figura envia a imagem e escreve isso por você. <span class="mono">Fonte: …</span> logo depois vira a fonte da figura.<br>
+                A numeração (Tabela 1, Figura 1, equação (1)) é automática e acompanha o manual escolhido.</p>
+              </details>
               <label>Corpo do texto
                 <textarea id="fmtBody" rows="12" placeholder="Cole o texto aqui. Use # para título de seção, ## para subtítulo, **negrito**, *itálico*, - para lista e &gt; para citação longa. Parágrafo novo = linha em branco."></textarea></label>
             </div>
@@ -478,14 +507,22 @@
                 <textarea id="fmtRefsRaw" rows="5" placeholder="Silva, J. A. (2020). Título do artigo. Revista Exemplo, 10(2), 100–120. https://doi.org/10.0000/exemplo"></textarea></label>
             </div>
             <details class="faq" style="margin-top:12px">
-              <summary>Adicionar referência pelos campos (formata certinho em cada manual)</summary>
+              <summary>Fonte sem DOI: livro, tese, norma, lei, jornal, site, vídeo… (preencher pelos campos)</summary>
               <div class="tool-opts">
                 <label>Tipo
                   <select id="refType">
                     <option value="article">Artigo de revista</option>
                     <option value="book">Livro</option>
                     <option value="chapter">Capítulo de livro</option>
-                    <option value="web">Site / página web</option>
+                    <option value="web">Site / página web / rede social / e-mail</option>
+                    <option value="thesis">Tese, dissertação ou TCC</option>
+                    <option value="report">Relatório técnico ou documento institucional</option>
+                    <option value="conference">Trabalho em evento (anais)</option>
+                    <option value="law">Legislação ou jurisprudência</option>
+                    <option value="norm">Norma técnica</option>
+                    <option value="newspaper">Artigo de jornal ou revista (sem DOI)</option>
+                    <option value="video">Filme, vídeo ou podcast</option>
+                    <option value="slides">Slides ou apresentação</option>
                   </select></label>
                 <label>Autores (Sobrenome, Iniciais; separados por ;)<input type="text" id="refAuthors" placeholder="Silva, J. A.; Mascarenhas, E. S."></label>
                 <label>Ano<input type="text" id="refYear" placeholder="2026" style="width:90px"></label>
@@ -497,6 +534,13 @@
                 <label>Número<input type="text" id="refIssue" style="width:80px"></label>
                 <label>Páginas<input type="text" id="refPages" placeholder="100–120" style="width:110px"></label>
                 <label>DOI ou URL<input type="text" id="refDoi" placeholder="10.0000/exemplo ou https://…"></label>
+                <label>Autor institucional (se não houver pessoa)<input type="text" id="refOrg" placeholder="Ministério da Saúde"></label>
+                <label>Local de publicação<input type="text" id="refPlace" placeholder="Brasília, DF"></label>
+                <label>Instituição / evento / jurisdição<input type="text" id="refInstitution" placeholder="Universidade de São Paulo"></label>
+                <label>Detalhe do tipo (grau, nº, caderno…)<input type="text" id="refDegree" placeholder="Dissertação (Mestrado em Psicobiologia)"></label>
+                <label>Edição<input type="text" id="refEdition" style="width:90px" placeholder="2"></label>
+                <label>Data completa (jornal, lei, site)<input type="text" id="refDate" placeholder="12 mar. 2024"></label>
+                <label>Acesso em (para online)<input type="text" id="refAccess" placeholder="18 dez. 2026"></label>
               </div>
               <div class="tool-actions">
                 <button class="btn primary" id="refAdd" type="button">Adicionar referência</button>
@@ -512,6 +556,18 @@
               <button class="btn" id="fmtHtml" type="button">Baixar HTML</button>
               <button class="btn" id="fmtCopy" type="button">Copiar texto</button>
             </div>
+            <h3 class="fmt-h">LaTeX</h3>
+            <p class="latex-hint">O texto, as referências, as tabelas, as fórmulas e as figuras acima saem como um documento LaTeX pronto para compilar (pdfLaTeX).</p>
+            <div class="tool-actions">
+              <button class="btn primary" id="fmtTex" type="button">Baixar LaTeX (.tex)</button>
+              <button class="btn" id="fmtTexCopy" type="button">Copiar LaTeX</button>
+              <label class="pill"><input type="checkbox" id="fmtLatexBody"> Só o trecho, sem preâmbulo</label>
+            </div>
+            <details class="latex-code">
+              <summary>Ver código LaTeX</summary>
+              <label class="mini-label" for="fmtLatexOut">LaTeX gerado do que está na página</label>
+              <textarea id="fmtLatexOut" rows="12" readonly spellcheck="false"></textarea>
+            </details>
             <p class="tool-status" id="fmtStatus" role="status" aria-live="polite"></p>
           </div>
 
