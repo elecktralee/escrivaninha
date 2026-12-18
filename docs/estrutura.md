@@ -19,3 +19,9 @@ Referências sem DOI: tipos tese/dissertação, relatório, trabalho em evento, 
 ## Leitor e painéis ampliados
 
 O leitor abre ampliado (`#readerWrap.full`, `setReaderFull()`), com Esc/setas e botão de tela cheia do navegador. Painéis de prévia (`makeExpandable()`) ganham o botão "Ampliar". Enquanto há tela ampliada, o `backdrop-filter` do tema vidro é desligado, porque ele prende elementos `position:fixed`.
+
+## Editor de página (Escrever)
+- `#edBody` é uma página `contenteditable` com tipografia Computer Modern; o texto é serializado para a sintaxe do corpo (`#fmtBody`, agora dentro de "Texto bruto") a cada edição, e a prévia, o LaTeX, DOCX e PDF saem dali.
+- Extras da sintaxe: `{#rótulo}` no fim de legendas e de `$$ … $$`, `{ref:rótulo}` (referência cruzada), `^[texto]` (nota de rodapé) e `[[sumário]]`.
+- `fmtDocument({raw:true})` mantém `{ref}`/`^[ ]` para o LaTeX (`\ref`, `\footnote`, `\tableofcontents`); os demais formatos recebem o texto já resolvido (sumário como lista, notas ao final).
+- Numeração no editor é só CSS (counters); a numeração oficial vem de `fmtDocument`.

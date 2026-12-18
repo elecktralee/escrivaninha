@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700;800&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dreampulse/computer-modern-web-font@master/font/Serif/cmun-serif.css">
 <link rel="stylesheet" href="assets/css/escrivaninha.css">
 </head>
 <body>
@@ -408,6 +409,7 @@
               <label>Fonte
                 <select id="fmtFont">
                   <option value="Times New Roman">Times New Roman</option>
+                  <option value="Computer Modern Serif">Computer Modern (aparência LaTeX)</option>
                   <option value="Arial">Arial</option>
                   <option value="Calibri">Calibri</option>
                   <option value="Georgia">Georgia</option>
@@ -481,8 +483,34 @@
                 <strong>Figura ou gráfico:</strong> <span class="mono">Figura: Legenda</span> e, na linha seguinte, <span class="mono">![](fig1)</span>; o botão + Figura envia a imagem e escreve isso por você. <span class="mono">Fonte: …</span> logo depois vira a fonte da figura.<br>
                 A numeração (Tabela 1, Figura 1, equação (1)) é automática e acompanha o manual escolhido.</p>
               </details>
-              <label>Corpo do texto
-                <textarea id="fmtBody" rows="12" placeholder="Cole o texto aqui. Use # para título de seção, ## para subtítulo, **negrito**, *itálico*, - para lista e &gt; para citação longa. Parágrafo novo = linha em branco."></textarea></label>
+              <div class="ed-wrap">
+                <span class="mini-label">Escreva direto na página</span>
+                <div class="ed-bar" id="edBar" role="toolbar" aria-label="Ferramentas de escrita">
+                  <select id="edStyle" aria-label="Estilo do parágrafo">
+                    <option value="">Estilo…</option><option value="p">Texto normal</option>
+                    <option value="h2">Título (seção)</option><option value="h3">Subtítulo</option>
+                    <option value="h4">Sub-subtítulo</option><option value="blockquote">Citação longa</option></select>
+                  <button type="button" class="btn" data-ed="bold" title="Negrito"><b>N</b></button>
+                  <button type="button" class="btn" data-ed="italic" title="Itálico"><i>I</i></button>
+                  <button type="button" class="btn" data-ed="list" title="Lista">• Lista</button>
+                  <button type="button" class="btn" data-ed="eqInline" title="Fórmula dentro da frase">∑ na frase</button>
+                  <button type="button" class="btn" data-ed="note" title="Nota de rodapé">Nota de rodapé</button>
+                  <button type="button" class="btn" data-ed="ref" title="Citar Tabela, Figura ou Equação">Referência cruzada</button>
+                  <button type="button" class="btn" data-ed="toc" title="Sumário automático">Sumário</button>
+                  <span class="ed-sep"></span>
+                  <button type="button" class="btn" data-ed="rowAdd" title="Linha abaixo (clique antes numa célula)">+ linha</button>
+                  <button type="button" class="btn" data-ed="rowDel">− linha</button>
+                  <button type="button" class="btn" data-ed="colAdd">+ coluna</button>
+                  <button type="button" class="btn" data-ed="colDel">− coluna</button>
+                </div>
+                <div class="ed-page" id="edBody" contenteditable="true" spellcheck="true" lang="pt-BR" aria-label="Página do documento"></div>
+                <p class="latex-hint">Use os botões <b>+ Tabela</b>, <b>+ Fórmula</b>, <b>+ Figura</b> e <b>+ Gráfico</b> acima para colocar cada item onde o cursor está. Dê duplo clique numa fórmula ou nota para editar. A numeração (Tabela 1, Figura 2, equação (3)), o sumário e as referências cruzadas se atualizam sozinhos.</p>
+              </div>
+              <details class="faq" style="margin:4px 0 8px">
+                <summary>Texto bruto (colar ou conferir) — avançado</summary>
+                <label>Corpo do texto
+                  <textarea id="fmtBody" rows="12" placeholder="Cole o texto aqui. Use # para título de seção, ## para subtítulo, **negrito**, *itálico*, - para lista e &gt; para citação longa. Parágrafo novo = linha em branco."></textarea></label>
+              </details>
             </div>
             <p class="sample-row" style="text-align:left">Sem texto à mão? <button id="fmtSample" type="button">Preencher com um exemplo</button></p>
 

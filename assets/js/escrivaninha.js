@@ -7238,6 +7238,7 @@ function parseDjvuLegacy(file,bytes){
 }
 
 /* ---------- formatação de texto e referências ---------- */
+var edApi=null;
 var fmtRefs=[]; /* referências estruturadas {type,authors,year,title,source,...} */
 var FMT_PRESETS={
   apa7:{font:"Times New Roman",size:"12",spacing:"2",margins:"apa",align:"left",pageNum:"top-right",indent:true},
@@ -7317,31 +7318,35 @@ function parseBodyBlocks(text){
     var rows=tbl.filter(function(r){return !/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(r)}).map(splitRow);
     var w=Math.max.apply(null,rows.map(function(r){return r.length}));
     rows.forEach(function(r){while(r.length<w)r.push("")});
-    var b={kind:"table",rows:rows,caption:pending&&pending.kind==="tabela"?pending.text:"",note:""};
+    var b={kind:"table",rows:rows,caption:pending&&pending.kind==="tabela"?pending.text:"",note:"",
+      label:pending&&pending.kind==="tabela"?pending.label||"":""};
     pending=null;blocks.push(b);adj=b;tbl=[];
   }
   function flushAll(){flushPara();flushList();flushTable()}
   lines.forEach(function(line){
     var t=line.trim();
     if(eq){
-      if(/^\$\$/.test(t)||/\$\$$/.test(t)){
-        var tail=t.replace(/\$\$$/,"").replace(/^\$\$/,"");
+      var cl=t.match(/\$\$(?:\s*\{#([\w-]+)\})?$/);
+      if(/^\$\$/.test(t)||cl){
+        var tail=t.replace(/\$\$(?:\s*\{#([\w-]+)\})?$/,"").replace(/^\$\$/,"");
         if(tail.trim())eq.push(tail);
-        blocks.push({kind:"eq",tex:eq.join("\n").trim()});eq=null;
+        blocks.push({kind:"eq",tex:eq.join("\n").trim(),label:cl&&cl[1]||""});eq=null;
       }else eq.push(line);
       return;
     }
     if(!t){flushAll();adj=null;return}
-    var one=t.match(/^\$\$(.+)\$\$$/);
-    if(one){flushAll();adj=null;blocks.push({kind:"eq",tex:one[1].trim()});return}
+    var one=t.match(/^\$\$(.+)\$\$(?:\s*\{#([\w-]+)\})?$/);
+    if(one){flushAll();adj=null;blocks.push({kind:"eq",tex:one[1].trim(),label:one[2]||""});return}
+    if(/^\[\[sum[aá]rio\]\]$/i.test(t)){flushAll();adj=null;blocks.push({kind:"toc"});return}
     if(t==="$$"||/^\$\$[^$]*$/.test(t)){flushAll();adj=null;eq=[];var first=t.replace(/^\$\$/,"");if(first.trim())eq.push(first);return}
     if(/^\|/.test(t)){flushPara();flushList();tbl.push(t);return}
     flushTable();
-    var cap=t.match(/^(tabela|quadro|figura|gráfico|grafico)\s*[:.]\s*(.+)$/i);
-    if(cap&&!para.length){flushList();pending={kind:/^(tabela|quadro)/i.test(cap[1])?"tabela":"figura",text:cap[2]};return}
+    var cap=t.match(/^(tabela|quadro|figura|gráfico|grafico)\s*[:.]\s*(.*?)(?:\s*\{#([\w-]+)\})?$/i);
+    if(cap&&!para.length){flushList();pending={kind:/^(tabela|quadro)/i.test(cap[1])?"tabela":"figura",text:cap[2],label:cap[3]||""};return}
     var fig=t.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
     if(fig){flushPara();flushList();
-      var f={kind:"fig",caption:fig[1]||(pending&&pending.kind==="figura"?pending.text:""),id:fig[2],source:""};
+      var f={kind:"fig",caption:fig[1]||(pending&&pending.kind==="figura"?pending.text:""),id:fig[2],source:"",
+        label:pending&&pending.kind==="figura"?pending.label||"":""};
       pending=null;blocks.push(f);adj=f;return}
     var nt=t.match(/^(nota|fonte)\s*[:.]\s*(.+)$/i);
     if(nt&&adj&&!para.length){
@@ -7566,7 +7571,21 @@ function fmtReferences(){
 function fmtHeadingLabel(level,text,number){
   return number?number+" "+text:text;
 }
-function fmtDocument(){
+var fmtLabels={};
+function fmtLabelText(id){
+  var l=fmtLabels[id];
+  if(!l)return "?";
+  return l.kind==="table"?"Tabela "+l.num:l.kind==="fig"?"Figura "+l.num:"Equação ("+l.num+")";
+}
+function fmtMapBlockTexts(blocks,fn){
+  blocks.forEach(function(b){
+    ["text","caption","note","source"].forEach(function(k){if(typeof b[k]==="string")b[k]=fn(b[k])});
+    if(b.items)b.items=b.items.map(fn);
+    if(b.rows)b.rows=b.rows.map(function(r){return r.map(fn)});
+  });
+}
+function fmtDocument(opts){
+  opts=opts||{};
   var blocks=parseBodyBlocks($("fmtBody").value);
   var counters=[0,0,0];
   if($("fmtNumberHeadings").checked){
@@ -7576,13 +7595,29 @@ function fmtDocument(){
       if(b.kind==="h3"){counters[2]++;b.number=counters[0]+"."+counters[1]+"."+counters[2]}
     });
   }
-  var nT=0,nF=0,nE=0;
+  var nT=0,nF=0,nE=0,toc=[];
+  fmtLabels={};
   blocks.forEach(function(b){
     if(b.kind==="table")b.num=++nT;
     else if(b.kind==="fig")b.num=++nF;
     else if(b.kind==="eq")b.num=++nE;
+    if(b.num){b.key=b.label||String(b.num);if(b.label)fmtLabels[b.label]={kind:b.kind,num:b.num,key:b.key}}
+    if(/^h[123]$/.test(b.kind))toc.push({level:+b.kind.charAt(1),text:b.text,number:b.number||""});
   });
-  return{
+  var notes=[];
+  if(!opts.raw){
+    fmtMapBlockTexts(blocks,function(t){
+      return t.replace(/\{ref:([\w-]+)\}/g,function(m,id){return fmtLabelText(id)})
+        .replace(/\^\[([^\]]*)\]/g,function(m,n){notes.push(n);return"["+notes.length+"]"});
+    });
+  }
+  if(!opts.raw&&!opts.keepToc){
+    blocks=blocks.map(function(b){
+      return b.kind==="toc"?{kind:"list",items:toc.map(function(t){return (t.number?t.number+" ":"")+t.text})}:b;
+    });
+    if(notes.length){blocks.push({kind:"p",text:"**Notas**"});blocks.push({kind:"list",items:notes.map(function(n,i){return "["+(i+1)+"] "+n})})}
+  }
+  return{toc:toc,notes:notes,
     type:$("fmtType").value,manual:fmtManual(),style:fmtStyle(),
     title:$("fmtTitle").value.trim(),
     authors:$("fmtAuthors").value.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean),
@@ -7630,11 +7665,22 @@ function latexInlineText(t){
 }
 function latexInline(t){
   t=String(t==null?"":t);
+  if(/\{ref:[\w-]+\}|\^\[/.test(t)){
+    var out="",re=/\{ref:([\w-]+)\}|\^\[([^\]]*)\]/g,last=0,m;
+    while((m=re.exec(t))){
+      out+=latexInline(t.slice(last,m.index));
+      if(m[1]){var l=fmtLabels[m[1]];
+        out+=!l?"?":l.kind==="table"?"Tabela~\\ref{tab:"+l.key+"}":l.kind==="fig"?"Figura~\\ref{fig:"+l.key+"}":"Equação~(\\ref{eq:"+l.key+"})"}
+      else out+="\\footnote{"+latexInline(m[2])+"}";
+      last=m.index+m[0].length;
+    }
+    return out+latexInline(t.slice(last));
+  }
   return splitMath(t).map(function(p){return p.math!==undefined?"$"+p.math+"$":latexInlineText(p.text)}).join("");
 }
 function fmtLatexDocument(opts){
   opts=opts||{};
-  var doc=fmtDocument(),font=$("fmtFont").value,size=parseInt($("fmtSize").value,10);
+  var doc=fmtDocument({raw:true}),font=$("fmtFont").value,size=parseInt($("fmtSize").value,10);
   var spacing=parseFloat($("fmtSpacing").value),indent=$("fmtIndent").checked;
   var justify=$("fmtAlign").value==="justify",margins=fmtMarginsCm(),pageNum=$("fmtPageNum").value;
   var numbered=$("fmtNumberHeadings").checked;
@@ -7682,17 +7728,18 @@ function fmtLatexDocument(opts){
     if(b.kind==="h1")L("\\section"+(numbered?"":"*")+"{"+latexInline(b.text)+"}");
     else if(b.kind==="h2")L("\\subsection"+(numbered?"":"*")+"{"+latexInline(b.text)+"}");
     else if(b.kind==="h3")L("\\subsubsection"+(numbered?"":"*")+"{"+latexInline(b.text)+"}");
+    else if(b.kind==="toc")L("\\tableofcontents\n\\newpage");
     else if(b.kind==="quote")L("\\begin{quote}\n"+latexInline(b.text)+"\n\\end{quote}");
     else if(b.kind==="list"){L("\\begin{itemize}");b.items.forEach(function(i){L("  \\item "+latexInline(i))});L("\\end{itemize}")}
     else if(b.kind==="eq"){
       var multi=/\\\\/.test(b.tex)&&!/\\begin\{/.test(b.tex);
-      L("\\begin{equation}\n\\label{eq:"+b.num+"}\n"+(multi?"\\begin{aligned}\n"+b.tex+"\n\\end{aligned}":b.tex)+"\n\\end{equation}");
+      L("\\begin{equation}\n\\label{eq:"+b.key+"}\n"+(multi?"\\begin{aligned}\n"+b.tex+"\n\\end{aligned}":b.tex)+"\n\\end{equation}");
     }
     else if(b.kind==="table"){
       var cols=b.rows[0].length,al="l"+new Array(cols).join("c");
       L("\\begin{table}[htbp]\n\\centering");
       if(b.caption)L("\\caption{"+latexInline(b.caption)+"}");
-      L("\\label{tab:"+b.num+"}");
+      L("\\label{tab:"+b.key+"}");
       L("\\begin{tabular}{"+al+"}\n\\toprule");
       L(b.rows[0].map(latexInline).join(" & ")+" \\\\\n\\midrule");
       b.rows.slice(1).forEach(function(r){L(r.map(latexInline).join(" & ")+" \\\\")});
@@ -7707,7 +7754,7 @@ function fmtLatexDocument(opts){
       if(f){used[fmtFigFile(b)]=f;L("\\includegraphics[width=0.8\\linewidth]{figuras/"+fmtFigFile(b)+"}")}
       else L("\\fbox{figura \""+escapeLatexText(b.id)+"\" não enviada}");
       if(b.caption)L("\\caption{"+latexInline(b.caption)+"}");
-      L("\\label{fig:"+b.num+"}");
+      L("\\label{fig:"+b.key+"}");
       if(b.source)L("\\par\\smallskip{\\small Fonte: "+latexInline(b.source)+"}");
       L("\\end{figure}");
     }
@@ -7732,7 +7779,7 @@ function fmtUpdateLatexOut(){
 function fmtRender(){
   var sheet=$("fmtPreview");
   if(!sheet)return;
-  var doc=fmtDocument();
+  var doc=fmtDocument({keepToc:true});
   var font=$("fmtFont").value,size=parseInt($("fmtSize").value,10);
   var spacing=parseFloat($("fmtSpacing").value);
   var align=$("fmtAlign").value,indent=$("fmtIndent").checked;
@@ -7770,6 +7817,8 @@ function fmtRender(){
       inlineHtml(fmtHeadingLabel(1,b.text,b.number))+"</h2>";
     else if(b.kind==="h2")html+="<h3>"+inlineHtml(fmtHeadingLabel(2,b.text,b.number))+"</h3>";
     else if(b.kind==="h3")html+="<h3><em>"+inlineHtml(fmtHeadingLabel(3,b.text,b.number))+"</em></h3>";
+    else if(b.kind==="toc")html+='<div class="fmt-toc"><h2 style="text-align:center">Sumário</h2>'+doc.toc.map(function(t){
+      return '<p class="fmt-toc-l'+t.level+'">'+inlineHtml((t.number?t.number+" ":"")+t.text)+"</p>"}).join("")+"</div>";
     else if(b.kind==="quote")html+="<blockquote>"+inlineHtml(b.text)+"</blockquote>";
     else if(b.kind==="list")html+="<ul>"+b.items.map(function(i){return"<li>"+inlineHtml(i)+"</li>"}).join("")+"</ul>";
     else if(b.kind==="eq")html+='<div class="fmt-eq"><span class="fmt-eq-body">'+mathHtml(b.tex,true)+'</span><span class="fmt-eq-num">('+b.num+")</span></div>";
@@ -7777,6 +7826,8 @@ function fmtRender(){
     else if(b.kind==="fig")html+=fmtFigHtml(b,doc.style);
     else html+='<p style="text-align:'+align+(indent?";text-indent:1.27cm":"")+'">'+inlineHtml(b.text)+"</p>";
   });
+  if(doc.notes.length)html+='<div class="fmt-notes"><h2 style="text-align:left">Notas</h2>'+
+    doc.notes.map(function(n,i){return'<p class="fmt-note">['+(i+1)+'] '+inlineHtml(n)+"</p>"}).join("")+"</div>";
   if(doc.refs.length){
     var refLabel=doc.style==="abnt"?"REFERÊNCIAS":doc.style==="mla"?"Obras citadas":"Referências";
     html+='<h2 style="text-align:center">'+refLabel+"</h2>"+
@@ -7785,6 +7836,7 @@ function fmtRender(){
   if(pageNum.indexOf("bottom")===0)
     html+='<div class="fmt-pagenum bottom" style="text-align:'+(pageNum==="bottom-right"?"right":"center")+'">1</div>';
   sheet.innerHTML=html;
+  if(edApi)edApi.afterRender();
   var words=($("fmtBody").value+" "+$("fmtAbstract").value).trim().split(/\s+/).filter(Boolean).length;
   var unverified=fmtRefs.filter(function(r){return r.unverified}).length;
   $("fmtStats").textContent=words.toLocaleString("pt-BR")+" palavras no texto · "+
@@ -8449,6 +8501,7 @@ wireFormatacao();
 
 /* ---------- inserir tabela, fórmula, figura e gráfico no texto ---------- */
 function fmtInsertAtCursor(text){
+  if(edApi){edApi.insertMd(text);return}
   var ta=$("fmtBody"),v=ta.value,a=ta.selectionStart==null?v.length:ta.selectionStart,b=ta.selectionEnd==null?a:ta.selectionEnd;
   var before=v.slice(0,a),after=v.slice(b);
   var pre=before&&!/\n\n$/.test(before)?(/\n$/.test(before)?"\n":"\n\n"):"";
@@ -8588,6 +8641,7 @@ function wireFmtInsert(){
     fmtInsertAtCursor(md);
   });
   $("insEq").addEventListener("click",function(){
+    if(edApi){edApi.eq();return}
     var tex=($("latexInput")&&$("latexInput").value||"").trim();
     fmtInsertAtCursor("$$\n"+(tex||"E = mc^2")+"\n$$");
     fmtStatusMsg(tex?"Fórmula do editor inserida (numerada na exportação).":"Fórmula de exemplo inserida. Para montar a sua, use o editor de fórmulas e clique de novo.");
@@ -8647,6 +8701,345 @@ function wireFmtInsert(){
   });
 }
 wireFmtInsert();
+
+/* ---------- editor de página (tipo Word, com cara de LaTeX) ---------- */
+function wireEditor(){
+  var root=$("edBody");
+  if(!root)return;
+  try{document.execCommand("defaultParagraphSeparator",false,"p")}catch(e){}
+  var saved=null,timer=null;
+  function inlineToHtml(t){
+    t=String(t==null?"":t);
+    function plain(x){
+      return splitMath(x).map(function(p){
+        return p.math!==undefined
+          ?'<span class="ed-math" contenteditable="false" data-tex="'+escAttr(p.math)+'">'+mathHtml(p.math,false)+"</span>"
+          :inlineHtmlText(p.text);
+      }).join("");
+    }
+    var out="",re=/\^\[([^\]]*)\]|\{ref:([\w-]+)\}/g,last=0,m;
+    while((m=re.exec(t))){
+      out+=plain(t.slice(last,m.index));
+      if(m[1]!==undefined)out+='<span class="ed-note" contenteditable="false" data-note="'+escAttr(m[1])+'" title="'+escAttr(m[1])+'"></span>';
+      else out+='<span class="ed-ref" contenteditable="false" data-ref="'+m[2]+'">'+esc(fmtLabelText(m[2]))+"</span>";
+      last=m.index+m[0].length;
+    }
+    return out+plain(t.slice(last));
+  }
+  function x(){return '<span class="ed-x" contenteditable="false" title="Remover">×</span>'}
+  function blockHtml(b){
+    var lab=b.label?' data-label="'+escAttr(b.label)+'"':"";
+    if(b.kind==="h1")return "<h2>"+inlineToHtml(b.text)+"</h2>";
+    if(b.kind==="h2")return "<h3>"+inlineToHtml(b.text)+"</h3>";
+    if(b.kind==="h3")return "<h4>"+inlineToHtml(b.text)+"</h4>";
+    if(b.kind==="quote")return "<blockquote>"+inlineToHtml(b.text)+"</blockquote>";
+    if(b.kind==="list")return "<ul>"+b.items.map(function(i){return"<li>"+inlineToHtml(i)+"</li>"}).join("")+"</ul>";
+    if(b.kind==="toc")return '<div class="ed-toc" contenteditable="false">'+x()+"Sumário (montado sozinho a partir dos títulos)</div>";
+    if(b.kind==="eq")return '<div class="ed-eq" contenteditable="false" data-tex="'+escAttr(b.tex)+'"'+lab+">"+x()+
+      '<span class="ed-eq-body">'+mathHtml(b.tex,true)+'</span><span class="ed-eq-n"></span></div>';
+    if(b.kind==="table"){
+      var h='<div class="ed-tbl"'+lab+">"+x()+'<div class="ed-cap" data-ph="Legenda da tabela (clique e escreva)">'+inlineToHtml(b.caption)+"</div><table><tbody>";
+      b.rows.forEach(function(r,i){h+="<tr>"+r.map(function(c){return(i?"<td>":"<th>")+inlineToHtml(c)+(i?"</td>":"</th>")}).join("")+"</tr>"});
+      return h+'</tbody></table><div class="ed-tnote" data-ph="Nota da tabela (opcional)">'+inlineToHtml(b.note||"")+"</div></div>";
+    }
+    if(b.kind==="fig"){
+      var f=fmtFigures[b.id];
+      return '<div class="ed-fig" contenteditable="false" data-id="'+escAttr(b.id)+'"'+lab+">"+x()+
+        (f?'<img src="'+f.dataUrl+'" alt="">':'<p class="fmt-missing">[figura "'+esc(b.id)+'" não encontrada]</p>')+
+        '<div class="ed-cap" contenteditable="true" data-ph="Legenda da figura (clique e escreva)">'+inlineToHtml(b.caption)+"</div>"+
+        '<div class="ed-src" contenteditable="true" data-ph="Fonte (opcional)">'+inlineToHtml(b.source||"")+"</div></div>";
+    }
+    return "<p>"+inlineToHtml(b.text)+"</p>";
+  }
+  function ensureEnds(){
+    if(!root.firstElementChild)root.innerHTML="<p><br></p>";
+    var l=root.lastElementChild;
+    if(!l||!/^(P|H2|H3|H4|BLOCKQUOTE|UL)$/.test(l.tagName))root.appendChild(document.createElement("p")).innerHTML="<br>";
+    var f=root.firstElementChild;
+    if(f&&!/^(P|H2|H3|H4|BLOCKQUOTE|UL)$/.test(f.tagName)){var p=document.createElement("p");p.innerHTML="<br>";root.insertBefore(p,f)}
+  }
+  function build(md){
+    var blocks=parseBodyBlocks(md||"");
+    root.innerHTML=blocks.map(blockHtml).join("");
+    ensureEnds();
+  }
+  /* DOM -> sintaxe do texto */
+  function inlineMd(node){
+    var s="";
+    Array.prototype.forEach.call(node.childNodes,function(n){
+      if(n.nodeType===3){s+=n.nodeValue.replace(/\u00a0/g," ").replace(/\u200b/g,"");return}
+      if(n.nodeType!==1)return;
+      var c=n.classList,tg=n.tagName;
+      if(c.contains("ed-x"))return;
+      if(c.contains("ed-math"))s+="$"+n.getAttribute("data-tex")+"$";
+      else if(c.contains("ed-note"))s+="^["+n.getAttribute("data-note")+"]";
+      else if(c.contains("ed-ref"))s+="{ref:"+n.getAttribute("data-ref")+"}";
+      else if(tg==="BR")s+=" ";
+      else if(tg==="B"||tg==="STRONG"){var t=inlineMd(n);s+=t.trim()?"**"+t.trim()+"** ":t}
+      else if(tg==="I"||tg==="EM"){var u=inlineMd(n);s+=u.trim()?"*"+u.trim()+"* ":u}
+      else if(tg==="DIV"||tg==="P")s+=" "+inlineMd(n);
+      else s+=inlineMd(n);
+    });
+    return s;
+  }
+  function txt(n){return inlineMd(n).replace(/\s+/g," ").trim()}
+  function toMd(){
+    var out=[];
+    Array.prototype.forEach.call(root.children,function(el){
+      var c=el.classList,tg=el.tagName,t,lab=el.getAttribute("data-label");
+      var L=lab?" {#"+lab+"}":"";
+      if(c.contains("ed-toc"))out.push("[[sumário]]");
+      else if(c.contains("ed-eq"))out.push("$$\n"+el.getAttribute("data-tex")+"\n$$"+L);
+      else if(c.contains("ed-tbl")){
+        var rows=Array.prototype.map.call(el.querySelectorAll("tr"),function(tr){
+          return Array.prototype.map.call(tr.children,function(td){return txt(td).replace(/\|/g,"\\|")});
+        });
+        if(!rows.length)return;
+        var cap=txt(el.querySelector(".ed-cap")),nt=txt(el.querySelector(".ed-tnote"));
+        var md="Tabela: "+cap+L+"\n| "+rows[0].join(" | ")+" |\n| "+rows[0].map(function(){return"---"}).join(" | ")+" |";
+        rows.slice(1).forEach(function(r){md+="\n| "+r.join(" | ")+" |"});
+        if(nt)md+="\nNota: "+nt;
+        out.push(md);
+      }
+      else if(c.contains("ed-fig")){
+        var fc=txt(el.querySelector(".ed-cap")),fs=txt(el.querySelector(".ed-src"));
+        out.push("Figura: "+fc+L+"\n![]("+el.getAttribute("data-id")+")"+(fs?"\nFonte: "+fs:""));
+      }
+      else if(tg==="H2")out.push("# "+txt(el));
+      else if(tg==="H3")out.push("## "+txt(el));
+      else if(tg==="H4")out.push("### "+txt(el));
+      else if(tg==="BLOCKQUOTE"){t=txt(el);if(t)out.push("> "+t)}
+      else if(tg==="UL"||tg==="OL"){
+        var it=Array.prototype.map.call(el.querySelectorAll("li"),function(li){return "- "+txt(li)}).filter(function(l){return l.length>2});
+        if(it.length)out.push(it.join("\n"));
+      }
+      else{t=txt(el);if(t)out.push(t)}
+    });
+    return out.join("\n\n");
+  }
+  function sync(now){
+    clearTimeout(timer);
+    function go(){$("fmtBody").value=toMd();fmtRender()}
+    if(now)go();else timer=setTimeout(go,220);
+  }
+  /* seleção */
+  document.addEventListener("selectionchange",function(){
+    var s=window.getSelection();
+    if(s.rangeCount&&root.contains(s.anchorNode))saved=s.getRangeAt(0).cloneRange();
+  });
+  function restoreSel(){
+    if(!saved||!root.contains(saved.startContainer))return false;
+    var s=window.getSelection();s.removeAllRanges();s.addRange(saved);return true;
+  }
+  function topOf(n){while(n&&n.parentNode!==root)n=n.parentNode;return n}
+  function insertBlocks(html){
+    var tmp=document.createElement("div");tmp.innerHTML=html;
+    var nodes=Array.prototype.slice.call(tmp.children);
+    var ref=saved&&root.contains(saved.startContainer)?topOf(saved.startContainer):null;
+    if(ref&&ref.tagName==="P"&&!ref.textContent.trim()&&!ref.querySelector(".ed-math,.ed-note,.ed-ref")){
+      nodes.forEach(function(n){root.insertBefore(n,ref)});root.removeChild(ref);
+    }else if(ref){
+      var nx=ref.nextSibling;nodes.forEach(function(n){root.insertBefore(n,nx)});
+    }else nodes.forEach(function(n){root.appendChild(n)});
+    ensureEnds();sync(true);
+  }
+  function insertInline(node){
+    root.focus();
+    if(!restoreSel()){
+      var lp=root.lastElementChild;
+      var r=document.createRange();r.selectNodeContents(lp);r.collapse(false);
+      var s=window.getSelection();s.removeAllRanges();s.addRange(r);saved=r.cloneRange();
+    }
+    var r2=window.getSelection().getRangeAt(0);
+    r2.deleteContents();r2.insertNode(node);
+    var sp=document.createTextNode("\u00a0");node.parentNode.insertBefore(sp,node.nextSibling);
+    r2.setStartAfter(sp);r2.collapse(true);
+    var s2=window.getSelection();s2.removeAllRanges();s2.addRange(r2);saved=r2.cloneRange();
+    sync(true);
+  }
+  /* diálogo */
+  var back=document.createElement("div");
+  back.className="modal-back";back.id="edDlgBack";
+  back.innerHTML='<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="edDlgT"><h3 id="edDlgT"></h3><div id="edDlgB"></div>'+
+    '<div class="row"><button type="button" class="btn" id="edDlgNo">Cancelar</button><button type="button" class="btn primary" id="edDlgOk">Inserir</button></div></div>';
+  document.body.appendChild(back);
+  var okFn=null;
+  function closeDlg(){back.classList.remove("show");okFn=null}
+  function openDlg(title,body,okLabel,fn){
+    $("edDlgT").textContent=title;$("edDlgB").innerHTML=body;$("edDlgOk").textContent=okLabel||"Inserir";
+    okFn=fn;back.classList.add("show");
+    var f=$("edDlgB").querySelector("textarea,input,select");if(f)f.focus();
+  }
+  $("edDlgNo").addEventListener("click",closeDlg);
+  back.addEventListener("mousedown",function(e){if(e.target===back)closeDlg()});
+  $("edDlgOk").addEventListener("click",function(){if(okFn&&okFn()!==false)closeDlg()});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&back.classList.contains("show")){closeDlg();e.stopPropagation()}},true);
+
+  function eqTex(v){
+    v=String(v||"").trim();
+    if(!v)return "";
+    if(/\\/.test(v))return v;
+    var t=plainToLatex(v);
+    t=t.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g,"\\frac{$1}{$2}")
+       .replace(/(\b[\w.]+)\s*\/\s*([\w.]+\b)/g,"\\frac{$1}{$2}");
+    return t;
+  }
+  var SYMS=[["fração","(a)/(b)"],["√","sqrt(x)"],["x²","x^2"],["xᵢ","x_i"],["Σ","\\sum_{i=1}^{n} "],["∫","\\int_{a}^{b} "],
+    ["α","alpha"],["β","beta"],["μ","mu"],["σ","sigma"],["π","pi"],["≤","<="],["≥",">="],["≠","!="],["±","+-"],["∞","infinito"],["média","\\bar{x}"]];
+  function eqDialog(opts){
+    var body='<p>Escreva do jeito que fala: <b>x^2 + sqrt(y)/2</b>, <b>(a+b)/(c)</b>, <b>alpha</b>, <b>&lt;=</b>. A pré-visualização mostra como fica.</p>'+
+      '<div class="ed-syms">'+SYMS.map(function(s,i){return'<button type="button" class="btn" data-i="'+i+'">'+s[0]+"</button>"}).join("")+"</div>"+
+      '<textarea id="edEqIn" rows="3" spellcheck="false" placeholder="Ex.: t = (media1 - media2) / sqrt(s^2/n)">'+esc(opts.value||"")+"</textarea>"+
+      '<div class="ed-eq-prev" id="edEqPrev"></div>';
+    openDlg(opts.title,body,opts.ok,function(){
+      var tex=eqTex($("edEqIn").value);
+      if(!tex){$("edEqIn").focus();return false}
+      opts.done(tex);
+    });
+    var inp=$("edEqIn");
+    function prev(){var t=eqTex(inp.value);$("edEqPrev").innerHTML=t?mathHtml(t,true):'<span class="ed-ph">a fórmula aparece aqui</span>'}
+    inp.addEventListener("input",prev);prev();
+    $("edDlgB").querySelector(".ed-syms").addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b)return;
+      var s=SYMS[+b.getAttribute("data-i")][1];
+      var a=inp.selectionStart,z=inp.selectionEnd;
+      inp.value=inp.value.slice(0,a)+s+inp.value.slice(z);
+      inp.focus();inp.setSelectionRange(a+s.length,a+s.length);prev();
+    });
+  }
+  function mathSpan(tex){
+    var sp=document.createElement("span");sp.className="ed-math";sp.contentEditable="false";
+    sp.setAttribute("data-tex",tex);sp.innerHTML=mathHtml(tex,false);return sp;
+  }
+  function noteSpan(t){
+    var sp=document.createElement("span");sp.className="ed-note";sp.contentEditable="false";
+    sp.setAttribute("data-note",t);sp.title=t;return sp;
+  }
+  var api=edApi={
+    fromText:function(){build($("fmtBody").value)},
+    insertMd:function(md){insertBlocks(parseBodyBlocks(md).map(blockHtml).join(""))},
+    afterRender:function(){
+      root.classList.toggle("ed-num",!!$("fmtNumberHeadings").checked);
+      Array.prototype.forEach.call(root.querySelectorAll(".ed-ref"),function(e){e.textContent=fmtLabelText(e.getAttribute("data-ref"))});
+    },
+    eq:function(){eqDialog({title:"Fórmula em bloco (numerada)",ok:"Inserir fórmula",done:function(tex){
+      insertBlocks(blockHtml({kind:"eq",tex:tex,label:""}))}})},
+    eqInline:function(){eqDialog({title:"Fórmula dentro da frase",ok:"Inserir",done:function(tex){insertInline(mathSpan(tex))}})},
+    note:function(){
+      openDlg("Nota de rodapé",'<p>O texto da nota. Ela é numerada sozinha e vai para o pé da página no LaTeX.</p><textarea id="edNoteIn" rows="3"></textarea>',"Inserir nota",function(){
+        var v=$("edNoteIn").value.replace(/\s+/g," ").replace(/[\[\]]/g,"").trim();
+        if(!v){$("edNoteIn").focus();return false}
+        insertInline(noteSpan(v));
+      });
+    },
+    ref:function(){
+      var items=[],nt=0,nf=0,ne=0;
+      Array.prototype.forEach.call(root.children,function(el){
+        var c=el.classList,k,n,cap="";
+        if(c.contains("ed-tbl")){k="Tabela";n=++nt;cap=txt(el.querySelector(".ed-cap"))}
+        else if(c.contains("ed-fig")){k="Figura";n=++nf;cap=txt(el.querySelector(".ed-cap"))}
+        else if(c.contains("ed-eq")){k="Equação";n=++ne;cap=""}
+        else return;
+        items.push({el:el,label:k+" "+n+(cap?" — "+cap.slice(0,50):"")});
+      });
+      if(!items.length){openDlg("Referência cruzada","<p>Ainda não há tabelas, figuras nem fórmulas numeradas no texto para citar.</p>","Ok",function(){});return}
+      openDlg("Referência cruzada",'<p>Escolha o que citar. O número (Tabela 2, Figura 1…) se atualiza sozinho se você mudar a ordem.</p><select id="edRefSel">'+
+        items.map(function(it,i){return'<option value="'+i+'">'+esc(it.label)+"</option>"}).join("")+"</select>","Inserir",function(){
+        var it=items[+$("edRefSel").value],el=it.el;
+        var id=el.getAttribute("data-label");
+        if(!id){id=(el.classList.contains("ed-tbl")?"tab":el.classList.contains("ed-fig")?"fig":"eq")+Date.now().toString(36).slice(-4);el.setAttribute("data-label",id)}
+        var sp=document.createElement("span");sp.className="ed-ref";sp.contentEditable="false";sp.setAttribute("data-ref",id);sp.textContent="…";
+        insertInline(sp);
+      });
+    },
+    toc:function(){
+      if(root.querySelector(".ed-toc")){fmtStatusMsg("O sumário já está no texto.");return}
+      var first=root.firstElementChild,tmp=document.createElement("div");
+      tmp.innerHTML=blockHtml({kind:"toc"});root.insertBefore(tmp.firstChild,first);ensureEnds();sync(true);
+    },
+    cmd:function(c){root.focus();restoreSel();document.execCommand(c,false,null);sync()},
+    block:function(tag){root.focus();restoreSel();document.execCommand("formatBlock",false,tag);sync(true)},
+    table:function(op){
+      var s=saved&&saved.startContainer,cell=s&&(s.nodeType===1?s:s.parentNode);
+      cell=cell&&cell.closest&&cell.closest("td,th");
+      if(!cell){fmtStatusMsg("Clique dentro de uma célula da tabela primeiro.",true);return}
+      var tr=cell.parentNode,tb=tr.parentNode,ci=Array.prototype.indexOf.call(tr.children,cell);
+      function mk(th){var e=document.createElement(th?"th":"td");e.innerHTML="<br>";return e}
+      if(op==="rowAdd"){var nr=document.createElement("tr");Array.prototype.forEach.call(tr.children,function(){nr.appendChild(mk(false))});
+        if(tr===tb.firstElementChild)tb.insertBefore(nr,tr.nextSibling);else tb.insertBefore(nr,tr.nextSibling)}
+      else if(op==="rowDel"){if(tb.children.length>2&&tr!==tb.firstElementChild)tb.removeChild(tr);else{fmtStatusMsg("Mantenha o cabeçalho e ao menos uma linha.",true);return}}
+      else if(op==="colAdd"){Array.prototype.forEach.call(tb.children,function(r,i){r.insertBefore(mk(i===0),r.children[ci+1]||null)})}
+      else if(op==="colDel"){if(tr.children.length<=1){fmtStatusMsg("A tabela precisa de ao menos uma coluna.",true);return}
+        Array.prototype.forEach.call(tb.children,function(r){r.removeChild(r.children[ci])})}
+      sync(true);
+    }
+  };
+  /* eventos do editor */
+  root.addEventListener("input",function(){
+    if(root.firstChild&&root.firstChild.nodeType===3)document.execCommand("formatBlock",false,"p");
+    sync();
+  });
+  root.addEventListener("keydown",function(e){
+    var t=e.target.closest?e.target.closest(".ed-cap,.ed-src,.ed-tnote,td,th"):null;
+    if(!t)return;
+    if(e.key==="Enter"&&!e.shiftKey)e.preventDefault();
+    if(e.key==="Tab"&&/^T[DH]$/.test(t.tagName)){
+      e.preventDefault();
+      var cells=Array.prototype.slice.call(t.closest("table").querySelectorAll("th,td")),i=cells.indexOf(t)+(e.shiftKey?-1:1);
+      if(i>=0&&i<cells.length){var r=document.createRange();r.selectNodeContents(cells[i]);r.collapse(false);var s=window.getSelection();s.removeAllRanges();s.addRange(r)}
+    }
+  });
+  root.addEventListener("paste",function(e){
+    e.preventDefault();
+    var text=(e.clipboardData||window.clipboardData).getData("text/plain").replace(/\r/g,"");
+    if(!text)return;
+    if(!/\n/.test(text.trim())){document.execCommand("insertText",false,text.trim());return}
+    var blocks=parseBodyBlocks(text);
+    insertBlocks(blocks.map(blockHtml).join(""));
+  });
+  root.addEventListener("click",function(e){
+    var xb=e.target.closest(".ed-x");
+    if(xb){var blk=xb.parentNode;blk.parentNode.removeChild(blk);ensureEnds();sync(true)}
+  });
+  root.addEventListener("dblclick",function(e){
+    var m=e.target.closest(".ed-math,.ed-eq,.ed-note");
+    if(!m)return;
+    if(m.classList.contains("ed-note")){
+      openDlg("Editar nota de rodapé",'<textarea id="edNoteIn" rows="3">'+esc(m.getAttribute("data-note"))+"</textarea>","Salvar",function(){
+        var v=$("edNoteIn").value.replace(/\s+/g," ").replace(/[\[\]]/g,"").trim();
+        if(!v)return false;m.setAttribute("data-note",v);m.title=v;sync(true)});
+      return;
+    }
+    var inline=m.classList.contains("ed-math");
+    eqDialog({title:"Editar fórmula",ok:"Salvar",value:m.getAttribute("data-tex"),done:function(tex){
+      m.setAttribute("data-tex",tex);
+      if(inline)m.innerHTML=mathHtml(tex,false);
+      else m.querySelector(".ed-eq-body").innerHTML=mathHtml(tex,true);
+      sync(true);
+    }});
+  });
+  /* barra */
+  var bar=$("edBar");
+  bar.addEventListener("mousedown",function(e){if(e.target.closest("button"))e.preventDefault()});
+  bar.addEventListener("click",function(e){
+    var b=e.target.closest("button[data-ed]");if(!b)return;
+    var a=b.getAttribute("data-ed");
+    if(a==="bold")api.cmd("bold");else if(a==="italic")api.cmd("italic");else if(a==="list")api.cmd("insertUnorderedList");
+    else if(a==="eqInline")api.eqInline();else if(a==="note")api.note();else if(a==="ref")api.ref();else if(a==="toc")api.toc();
+    else api.table(a);
+  });
+  $("edStyle").addEventListener("change",function(){
+    var v=this.value;this.value="";
+    if(v)api.block(v);
+  });
+  /* textos brutos / botões antigos */
+  $("fmtBody").addEventListener("input",function(){api.fromText()});
+  ["fmtSample","insHeads"].forEach(function(id){$(id).addEventListener("click",function(){api.fromText()})});
+  $("fmtNumberHeadings").addEventListener("change",api.afterRender);
+  build($("fmtBody").value);
+  api.afterRender();
+}
+wireEditor();
 
 /* ---------- ampliar painéis de leitura/prévia ---------- */
 function makeExpandable(el,label){
