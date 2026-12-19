@@ -4761,7 +4761,7 @@ function renderReader(){
     '<option value="1.25">1,25×</option><option value="1.5">1,5×</option></select>'+
     '<select id="voicePick" aria-label="Voz"></select>'+
     '<label class="pill"><input type="checkbox" id="voiceAuto"> continuar no próximo capítulo</label>'+
-    '<span class="voice-status" id="voiceStatus" role="status" aria-live="polite">Voz do aparelho, em português quando houver.</span></div>'+
+    '<span class="voice-status" id="voiceStatus" role="status" aria-live="polite">Piper Faber e Pocket Rafael baixam na primeira vez; créditos Kyutai/MediaPipe/Piper/eSpeak-NG.</span></div>'+
     '<div class="reader-shell" id="readerShell">'+
     '<div class="reader-main"><div class="reader-content" id="readerContent" tabindex="0"></div></div>'+
     '<aside class="reader-side" id="readerSide" aria-label="Painel lateral do leitor">'+
@@ -5059,23 +5059,31 @@ function searchDictionary(){
         });
     });
 }
+function specialVoiceKind(){
+  var pick=$("voicePick");
+  return pick&&(pick.value==="piper"||pick.value==="pocket")?pick.value:null;
+}
 function populateReaderVoices(){
   var pick=$("voicePick");
   if(!pick)return;
+  var previous=pick.value;
+  var special='<option value="piper">Piper Faber (baixa ~93 MB na primeira vez)</option>'+
+    '<option value="pocket">Pocket Rafael (baixa ~150 MB na primeira vez)</option>';
   if(!("speechSynthesis" in window)){
-    pick.innerHTML='<option value="">Sem voz neste navegador</option>';
-    var st=$("voiceStatus");
-    if(st)st.textContent="Este navegador não oferece leitura em voz alta.";
+    pick.innerHTML=special;
+    if(previous)pick.value=previous;
+    readerState.voiceList=[];
     return;
   }
   function fill(){
     var voices=window.speechSynthesis.getVoices()||[];
     var pt=voices.filter(function(v){return /^pt/i.test(v.lang)});
     var list=pt.length?pt.concat(voices.filter(function(v){return !/^pt/i.test(v.lang)})):voices;
-    pick.innerHTML=list.length?list.map(function(v,i){
-      return '<option value="'+i+'">'+esc(v.name+" ("+v.lang+")")+"</option>"}).join("")
-      :'<option value="">Voz padrão do aparelho</option>';
+    pick.innerHTML=special+(list.length?list.map(function(v,i){
+      return '<option value="d:'+i+'">'+esc(v.name+" ("+v.lang+")")+"</option>"}).join("")
+      :'<option value="d:-1">Voz padrão do aparelho</option>');
     readerState.voiceList=list;
+    if(previous&&pick.querySelector('option[value="'+previous+'"]'))pick.value=previous;
   }
   fill();
   window.speechSynthesis.onvoiceschanged=fill;
@@ -5095,33 +5103,91 @@ function readerVoiceChunks(){
 }
 function setVoiceStatus(msg){var st=$("voiceStatus");if(st)st.textContent=msg}
 function startReaderVoice(){
-  if(!("speechSynthesis" in window)){
-    setVoiceStatus("Este navegador não oferece leitura em voz alta.");return;
-  }
+  var kind=specialVoiceKind();
   if(readerState.voice.paused){
-    window.speechSynthesis.resume();
+    if(readerState.voice.kind&&readerState.voice.audio){
+      readerState.voice.audio.play().catch(function(){});
+    }else if("speechSynthesis" in window){
+      window.speechSynthesis.resume();
+    }
     readerState.voice.paused=false;
     var pb=$("voicePause");if(pb)pb.textContent="Pausar";
     setVoiceStatus("Continuando a leitura…");
     return;
   }
-  window.speechSynthesis.cancel();
   var chunks=readerVoiceChunks();
   if(!chunks.length){
     setVoiceStatus("Este capítulo/página não tem texto para ler em voz alta "+
       "(imagem ou quadrinho). Passe pelo OCR se precisar do texto.");
     return;
   }
-  readerState.voice={playing:true,paused:false,chunks:chunks,pos:0};
-  speakReaderChunk();
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  readerState.voice={playing:true,paused:false,chunks:chunks,pos:0,kind:kind,
+    audio:null,urls:[],token:(readerState.voice.token||0)+1,prefetch:null};
+  if(kind)speakSpecialChunk();
+  else speakReaderChunk();
+}
+async function speakSpecialChunk(){
+  var v=readerState.voice,token=v.token;
+  if(!v.playing||v.pos>=v.chunks.length){finishReaderVoice();return}
+  try{
+    var mod=await import("./vozes-leitor.js");
+    var progress=function(p){
+      if(readerState.voice.token!==token)return;
+      if(p&&p.label)setVoiceStatus(p.label);
+      else if(p&&p.total)setVoiceStatus("Baixando voz: "+
+        Math.round(100*p.loaded/p.total)+"% ("+(p.loaded/1048576).toFixed(1)+
+        " de "+(p.total/1048576).toFixed(1)+" MB)…");
+    };
+    setVoiceStatus("Preparando "+(v.kind==="piper"?"Piper Faber":"Pocket Rafael")+
+      " — trecho "+(v.pos+1)+" de "+v.chunks.length+"…");
+    var blob;
+    if(v.prefetch&&v.prefetch.pos===v.pos)blob=await v.prefetch.promise;
+    else blob=await mod.synthesizeSpecialVoice(v.kind,v.chunks[v.pos],progress);
+    if(readerState.voice.token!==token||!readerState.voice.playing)return;
+    if(v.pos+1<v.chunks.length){
+      var nextPos=v.pos+1;
+      v.prefetch={pos:nextPos,promise:mod.synthesizeSpecialVoice(v.kind,v.chunks[nextPos],null)};
+      v.prefetch.promise.catch(function(){});
+    }else v.prefetch=null;
+    var url=URL.createObjectURL(blob);v.urls.push(url);
+    var audio=new Audio(url);v.audio=audio;
+    var rate=$("voiceRate");audio.playbackRate=rate?parseFloat(rate.value)||1:1;
+    audio.onended=function(){
+      if(readerState.voice.token!==token||!readerState.voice.playing)return;
+      readerState.voice.pos++;speakSpecialChunk();
+    };
+    audio.onerror=function(){
+      if(readerState.voice.token===token)
+        stopReaderVoice("O áudio da voz especial falhou. Toque em Ouvir para tentar de novo.");
+    };
+    setVoiceStatus("Lendo "+readerChapterLabel().toLowerCase()+
+      " — trecho "+(v.pos+1)+" de "+v.chunks.length+".");
+    await audio.play();
+  }catch(e){
+    if(readerState.voice.token!==token)return;
+    var pick=$("voicePick");
+    var device=pick&&pick.querySelector('option[value^="d:"]');
+    readerState.voice={playing:false,paused:false,chunks:[],pos:0,kind:null,audio:null,urls:[],token:token+1};
+    if(device){
+      pick.value=device.value;
+      setVoiceStatus("A voz especial não carregou neste aparelho/rede. Voltei para a voz do aparelho e vou tentar por ela.");
+      setTimeout(startReaderVoice,350);
+    }else{
+      setVoiceStatus("A voz especial não carregou neste aparelho/rede. Confira a conexão e toque em Ouvir para tentar de novo.");
+    }
+  }
 }
 function speakReaderChunk(){
   var v=readerState.voice;
   if(!v.playing||v.pos>=v.chunks.length){finishReaderVoice();return}
+  if(!("speechSynthesis" in window)){
+    stopReaderVoice("Este navegador não oferece voz do aparelho.");return;
+  }
   var utter=new SpeechSynthesisUtterance(v.chunks[v.pos]);
   var pick=$("voicePick"),rate=$("voiceRate");
-  var chosen=pick&&readerState.voiceList?
-    readerState.voiceList[parseInt(pick.value,10)]:null;
+  var idx=pick&&/^d:/.test(pick.value)?parseInt(pick.value.slice(2),10):-1;
+  var chosen=idx>=0&&readerState.voiceList?readerState.voiceList[idx]:null;
   if(chosen){utter.voice=chosen;utter.lang=chosen.lang}
   else utter.lang="pt-BR";
   utter.rate=rate?parseFloat(rate.value)||1:1;
@@ -5139,23 +5205,28 @@ function speakReaderChunk(){
   window.speechSynthesis.speak(utter);
 }
 function pauseReaderVoice(){
-  if(!("speechSynthesis" in window)||!readerState.voice.playing)return;
+  if(!readerState.voice.playing)return;
   if(readerState.voice.paused){startReaderVoice();return}
-  window.speechSynthesis.pause();
+  if(readerState.voice.kind&&readerState.voice.audio)readerState.voice.audio.pause();
+  else if("speechSynthesis" in window)window.speechSynthesis.pause();
   readerState.voice.paused=true;
   var pb=$("voicePause");if(pb)pb.textContent="Continuar";
   setVoiceStatus("Leitura pausada.");
 }
 function stopReaderVoice(msg){
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
-  readerState.voice={playing:false,paused:false,chunks:[],pos:0};
+  var old=readerState.voice;
+  if(old.audio){try{old.audio.pause()}catch(e){}}
+  (old.urls||[]).forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});
+  readerState.voice={playing:false,paused:false,chunks:[],pos:0,kind:null,audio:null,urls:[],token:(old.token||0)+1};
   var pb=$("voicePause");if(pb)pb.textContent="Pausar";
   if(msg)setVoiceStatus(msg);
 }
 function finishReaderVoice(){
   var auto=$("voiceAuto")&&$("voiceAuto").checked;
-  var book=readerState.book;
-  readerState.voice={playing:false,paused:false,chunks:[],pos:0};
+  var book=readerState.book,old=readerState.voice;
+  (old.urls||[]).forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});
+  readerState.voice={playing:false,paused:false,chunks:[],pos:0,kind:null,audio:null,urls:[],token:(old.token||0)+1};
   if(auto&&book&&readerState.idx<book.chapters.length-1){
     readerState.voiceAdvance=true;
     showReaderChapter(readerState.idx+1);
