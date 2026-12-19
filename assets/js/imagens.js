@@ -66,7 +66,7 @@ function selectTab(p){
   Array.prototype.forEach.call(document.querySelectorAll(".img-panel"),function(s){s.hidden=s.getAttribute("data-p")!==p});
   $("cropBox").hidden=p!=="crop"||!crop;
   $("imgView").style.cursor=p==="crop"?"crosshair":"default";
-  if(p==="enh")enhPreview();else if(p!=="enh")show();
+  if(p==="enh")enhPreview();else if(p==="bg")bgPreview();else show();
   if(p==="exp")updateExInfo();
 }
 $("imgTabs").addEventListener("click",function(e){var b=e.target.closest("button");if(b)selectTab(b.getAttribute("data-p"))});
@@ -220,6 +220,93 @@ $("enAuto").addEventListener("click",function(){
 });
 $("enApply").addEventListener("click",function(){
   var o=enhOpts();o.doc=enhDoc;apply(enhance(cur,o));resetEnh();enhDoc=false;msg("Melhoria aplicada.");
+});
+/* ---- fundo ---- */
+var bgPick=null;
+function hex2rgb(h){var n=parseInt(h.slice(1),16);return [n>>16&255,n>>8&255,n&255]}
+function rgb2hex(r,g,b){return "#"+[r,g,b].map(function(v){return ("0"+Math.round(v).toString(16)).slice(-2)}).join("")}
+function bgSetColor(r,g,b){$("bgColor").value=rgb2hex(r,g,b);bgPreview()}
+function bgMask(src,o){
+  var w=src.width,h=src.height,d=src.getContext("2d").getImageData(0,0,w,h).data,n=w*h,m=new Uint8Array(n);
+  var tr=o.rgb[0],tg=o.rgb[1],tb=o.rgb[2],tol=o.tol,tol2=tol*tol*3/ (1) ;
+  function match(i){var q=i*4;if(d[q+3]<8)return true;var dr=d[q]-tr,dg=d[q+1]-tg,db=d[q+2]-tb;return dr*dr+dg*dg+db*db<=tol*tol*3}
+  if(!o.edge){for(var i=0;i<n;i++)if(match(i))m[i]=1}
+  else{
+    var st=new Int32Array(n),sp=0,seen=new Uint8Array(n);
+    function push(i){if(!seen[i]){seen[i]=1;if(match(i)){m[i]=1;st[sp++]=i}}}
+    for(var x=0;x<w;x++){push(x);push((h-1)*w+x)}
+    for(var y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+    while(sp){
+      var i2=st[--sp],x2=i2%w,y2=(i2-x2)/w;
+      if(x2>0)push(i2-1);if(x2<w-1)push(i2+1);if(y2>0)push(i2-w);if(y2<h-1)push(i2+w);
+    }
+  }
+  return m;
+}
+function bgRender(src,o,preview){
+  var w=src.width,h=src.height,ctx=src.getContext("2d"),id=ctx.getImageData(0,0,w,h),d=id.data,m=bgMask(src,o);
+  var a=new Float32Array(w*h);
+  for(var i=0;i<a.length;i++)a[i]=m[i]?0:1;
+  if(o.soft>0){
+    /* suaviza a borda: desfoque da máscara; só escurece (nunca cobre o objeto) */
+    var r=o.soft,t=new Float32Array(w*h),out=new Float32Array(w*h),x,y,k,sum;
+    for(y=0;y<h;y++){for(x=0;x<w;x++){sum=0;for(k=-r;k<=r;k++)sum+=a[y*w+Math.max(0,Math.min(w-1,x+k))];t[y*w+x]=sum/(2*r+1)}}
+    for(x=0;x<w;x++){for(y=0;y<h;y++){sum=0;for(k=-r;k<=r;k++)sum+=t[Math.max(0,Math.min(h-1,y+k))*w+x];out[y*w+x]=sum/(2*r+1)}}
+    for(var j=0;j<a.length;j++)a[j]=Math.min(a[j]===1?1:a[j],a[j]===0?0:out[j]);
+    for(var j2=0;j2<a.length;j2++)if(m[j2])a[j2]=Math.min(a[j2],out[j2]);
+  }
+  var bgc=o.fill==="white"?[255,255,255]:o.fill==="color"?hex2rgb($("bgOutColor").value):null;
+  for(var p=0,q=0;p<a.length;p++,q+=4){
+    var al=a[p]*(d[q+3]/255);
+    if(bgc){d[q]=d[q]*al+bgc[0]*(1-al);d[q+1]=d[q+1]*al+bgc[1]*(1-al);d[q+2]=d[q+2]*al+bgc[2]*(1-al);d[q+3]=255}
+    else d[q+3]=Math.round(al*255);
+  }
+  var c=mk(w,h);c.getContext("2d").putImageData(id,0,0);return c;
+}
+function bgOpts(){return {rgb:hex2rgb($("bgColor").value),tol:+$("bgTol").value,soft:+$("bgSoft").value,edge:$("bgEdge").checked,fill:$("bgOut").value}}
+function bgPreview(){
+  if(curTab()!=="bg")return;
+  var k=Math.min(1,1000/Math.max(cur.width,cur.height)),sm=k<1?resizeFrom(cur,cur.width*k,cur.height*k):cur,o=bgOpts();
+  o.soft=Math.round(o.soft*k);
+  var out=bgRender(sm,o),v=$("imgView");v.width=cur.width;v.height=cur.height;
+  var x=v.getContext("2d");x.clearRect(0,0,v.width,v.height);x.drawImage(out,0,0,cur.width,cur.height);$("cropBox").hidden=true;
+}
+$("imgStage").addEventListener("click",function(e){
+  if(curTab()!=="bg"||e.target.id!=="imgView")return;
+  var v=$("imgView"),r=v.getBoundingClientRect(),px=Math.floor((e.clientX-r.left)*cur.width/r.width),py=Math.floor((e.clientY-r.top)*cur.height/r.height);
+  var d=cur.getContext("2d").getImageData(Math.max(0,Math.min(cur.width-1,px)),Math.max(0,Math.min(cur.height-1,py)),1,1).data;
+  bgSetColor(d[0],d[1],d[2]);
+});
+$("bgDetect").addEventListener("click",function(){
+  var ctx=cur.getContext("2d"),w=cur.width,h=cur.height,pts=[[0,0],[w-1,0],[0,h-1],[w-1,h-1],[w>>1,0],[w>>1,h-1],[0,h>>1],[w-1,h>>1]],rs=[],gs=[],bs=[];
+  pts.forEach(function(p){var d=ctx.getImageData(p[0],p[1],1,1).data;rs.push(d[0]);gs.push(d[1]);bs.push(d[2])});
+  function med(a){a.sort(function(x,y){return x-y});return a[a.length>>1]}
+  bgSetColor(med(rs),med(gs),med(bs));
+});
+["bgTol","bgSoft"].forEach(function(id){$(id).addEventListener("input",function(){$(id+"Val").textContent=this.value;bgPreview()})});
+$("bgEdge").addEventListener("change",bgPreview);$("bgColor").addEventListener("input",bgPreview);
+$("bgOut").addEventListener("change",function(){$("bgOutColorWrap").hidden=this.value!=="color";bgPreview()});
+$("bgOutColor").addEventListener("input",bgPreview);
+$("bgApply").addEventListener("click",function(){
+  var c=bgRender(cur,bgOpts());apply(c);
+  if($("bgOut").value==="alpha"){$("exFmt").value="image/png"}
+  $("bgStatus").textContent="";msg("Fundo removido. Para manter a transparência, exporte em PNG (já deixei marcado).");
+  selectTab("bg");
+});
+var aiMod=null;
+$("bgAi").addEventListener("click",function(){
+  var st=$("bgStatus");st.textContent="Carregando o modelo de IA (baixa uns 40 MB na primeira vez)…";$("bgAi").disabled=true;
+  (aiMod||(aiMod=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm"))).then(function(mod){
+    var fn=mod.removeBackground||(mod.default&&mod.default.removeBackground)||mod.default;
+    return encode(cur,"image/png").then(function(blob){
+      return fn(blob,{progress:function(key,cur2,tot){if(tot)st.textContent="IA: "+String(key).replace("fetch:","baixando ").replace("compute:inference","processando")+" "+Math.round(cur2/tot*100)+"%"}});
+    });
+  }).then(function(out){
+    var url=URL.createObjectURL(out),img=new Image();
+    img.onload=function(){var c=mk(img.naturalWidth,img.naturalHeight);c.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(url);
+      apply(c);$("exFmt").value="image/png";st.textContent="Pronto. Confira as bordas; se sobrou algo, use o método clássico por cima.";$("bgAi").disabled=false;selectTab("bg")};
+    img.src=url;
+  }).catch(function(e){aiMod=null;$("bgAi").disabled=false;st.textContent="A IA não carregou ("+(e&&e.message||e)+"). Confira a conexão ou use o método clássico.";});
 });
 /* ---- girar ---- */
 function rotate(deg){
