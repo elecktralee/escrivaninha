@@ -4714,7 +4714,11 @@ function setReaderFull(on){
   if(!wrap||!shell)return;
   wrap.classList.toggle("full",!!on);
   shell.classList.toggle("focus",!!on);
-  if(!on){shell.classList.remove("side-open");wrap.classList.remove("show-voice");
+  if(on){shell.classList.remove("side-open");
+    var pb0=$("readerPanelBtn");if(pb0)pb0.setAttribute("aria-expanded","false")}
+  if(!on){shell.classList.remove("side-open");shell.classList.remove("side-collapsed");
+    wrap.classList.remove("show-voice");
+    var pb=$("readerPanelBtn");if(pb)pb.setAttribute("aria-expanded","true");
     if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen()}catch(e){}}}
   document.documentElement.classList.toggle("reader-open",!!on);
   var b=$("readerFocus");
@@ -4725,7 +4729,11 @@ document.addEventListener("keydown",function(e){
   var wrap=$("readerWrap");
   if(!wrap||!wrap.classList.contains("full"))return;
   var tag=(e.target&&e.target.tagName)||"";
-  if(e.key==="Escape"&&!document.fullscreenElement){setReaderFull(false);return}
+  if(e.key==="Escape"&&!document.fullscreenElement){
+    var shell=$("readerShell");
+    if(shell&&shell.classList.contains("side-open")){shell.classList.remove("side-open");
+      var pb=$("readerPanelBtn");if(pb)pb.setAttribute("aria-expanded","false");return}
+    setReaderFull(false);return}
   if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
   if(e.key==="ArrowRight"||e.key==="PageDown"&&e.target===document.body){if(e.key==="ArrowRight")readerStep(1)}
   else if(e.key==="ArrowLeft")readerStep(-1);
@@ -4750,7 +4758,7 @@ function renderReader(){
     '<button type="button" class="btn" id="readerBook" aria-pressed="false" title="Duas páginas lado a lado">Modo livro</button>'+
     '<button type="button" class="btn" id="readerFs" title="Usa a tela cheia do navegador">Tela cheia</button>'+
     '<button type="button" class="btn" id="readerVoiceBtn">Voz</button>'+
-    '<button type="button" class="btn" id="readerPanelBtn">Painel</button>'+
+    '<button type="button" class="btn" id="readerPanelBtn" aria-expanded="true" aria-controls="readerSide">Painel</button>'+
     '<span class="reader-pos" id="readerPos"></span></div>'+
     '<div class="voice-bar" aria-label="Leitura em voz alta">'+
     '<button type="button" class="btn" id="voicePlay">▶ Ouvir</button>'+
@@ -4760,11 +4768,13 @@ function renderReader(){
     '<option value="0.8">0,8×</option><option value="1" selected>1×</option>'+
     '<option value="1.25">1,25×</option><option value="1.5">1,5×</option></select>'+
     '<select id="voicePick" aria-label="Voz"></select>'+
-    '<label class="pill"><input type="checkbox" id="voiceAuto"> continuar no próximo capítulo</label>'+
-    '<span class="voice-status" id="voiceStatus" role="status" aria-live="polite">Piper Faber e Pocket Rafael baixam na primeira vez; créditos Kyutai/MediaPipe/Piper/eSpeak-NG.</span></div>'+
+    '<label class="pill"><input type="checkbox" id="voiceAuto"> continuar no próximo</label>'+
+    '<span class="voice-status" id="voiceStatus" role="status" aria-live="polite">Faber e Rafael baixam na 1ª vez · créditos Kyutai/MediaPipe/Piper/eSpeak-NG.</span></div>'+
     '<div class="reader-shell" id="readerShell">'+
     '<div class="reader-main"><div class="reader-content" id="readerContent" tabindex="0"></div></div>'+
     '<aside class="reader-side" id="readerSide" aria-label="Painel lateral do leitor">'+
+    '<div class="reader-side-head"><strong>Painel</strong>'+
+    '<button type="button" class="reader-collapse" id="readerPanelClose" aria-label="Recolher painel">Recolher ▾</button></div>'+
     '<div class="reader-tabs" role="tablist" aria-label="Abas do painel">'+
     '<button type="button" role="tab" data-rtab="info" aria-selected="true">Informação</button>'+
     '<button type="button" role="tab" data-rtab="comment" aria-selected="false">Comentário</button>'+
@@ -4833,10 +4843,28 @@ function renderReader(){
     var w=$("readerWrap");w.classList.toggle("show-voice");
     this.setAttribute("aria-pressed",w.classList.contains("show-voice")?"true":"false");
   };
+  function syncPanelBtn(){
+    var shell=$("readerShell"),btn=$("readerPanelBtn");if(!shell||!btn)return;
+    var open=shell.classList.contains("focus")?shell.classList.contains("side-open")
+      :!shell.classList.contains("side-collapsed");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+  }
   $("readerPanelBtn").onclick=function(){
     var shell=$("readerShell");
     if(shell.classList.contains("focus"))shell.classList.toggle("side-open");
-    else $("readerSide").scrollIntoView({behavior:"smooth",block:"start"});
+    else{
+      shell.classList.toggle("side-collapsed");
+      if(!shell.classList.contains("side-collapsed"))
+        $("readerSide").scrollIntoView({behavior:"smooth",block:"start"});
+    }
+    syncPanelBtn();
+  };
+  $("readerPanelClose").onclick=function(){
+    var shell=$("readerShell");
+    if(shell.classList.contains("focus"))shell.classList.remove("side-open");
+    else shell.classList.add("side-collapsed");
+    syncPanelBtn();
+    var btn=$("readerPanelBtn");if(btn)btn.focus({preventScroll:true});
   };
   $("readerContent").addEventListener("click",function(e){
     var a=e.target.closest?e.target.closest("a[data-reader-chapter]"):null;
