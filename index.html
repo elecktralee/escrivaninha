@@ -11,6 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cmu-serif/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cmu-serif/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cmu-serif/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dreampulse/computer-modern-web-font@master/font/Serif/cmun-serif.css">
 <link rel="stylesheet" href="assets/css/escrivaninha.css">
 <script src="assets/js/paleta.js"></script>
@@ -309,10 +312,12 @@
                   <option value="relatorio">Relatório</option>
                   <option value="ensaio">Ensaio / texto de disciplina</option>
                   <option value="resumo">Resumo expandido</option>
+                  <option value="poster">Pôster científico</option>
                 </select></label>
               <label>Manual de formatação
                 <select id="fmtManual">
                   <option value="apa7" selected>APA 7 (padrão)</option>
+                  <option value="latex">Modelo LaTeX (classe article)</option>
                   <option value="abnt">ABNT (NBR 14724 / 6023)</option>
                   <option value="vancouver">Vancouver</option>
                   <option value="chicago">Chicago autor-data</option>
@@ -341,7 +346,7 @@
               <label>Fonte
                 <select id="fmtFont">
                   <option value="Times New Roman">Times New Roman</option>
-                  <option value="Computer Modern Serif">Computer Modern (aparência LaTeX)</option>
+                  <option value="CMU Serif">Computer Modern (aparência LaTeX)</option>
                   <option value="Arial">Arial</option>
                   <option value="Calibri">Calibri</option>
                   <option value="Georgia">Georgia</option>
@@ -362,6 +367,7 @@
                   <option value="abnt">Sup./esq. 3 cm · inf./dir. 2 cm (ABNT)</option>
                   <option value="estreita">Estreitas · 1,9 cm</option>
                   <option value="larga">Largas · 3,2 cm</option>
+                  <option value="latex">Modelo LaTeX · 3 cm nas laterais</option>
                 </select></label>
               <label>Alinhamento
                 <select id="fmtAlign">

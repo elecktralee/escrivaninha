@@ -7640,20 +7640,23 @@ var FMT_PRESETS={
   abnt:{font:"Times New Roman",size:"12",spacing:"1.5",margins:"abnt",align:"justify",pageNum:"top-right",indent:true},
   vancouver:{font:"Times New Roman",size:"12",spacing:"2",margins:"apa",align:"left",pageNum:"bottom-center",indent:false},
   chicago:{font:"Times New Roman",size:"12",spacing:"2",margins:"apa",align:"left",pageNum:"top-right",indent:true},
-  mla:{font:"Times New Roman",size:"12",spacing:"2",margins:"apa",align:"left",pageNum:"top-right",indent:true}
+  mla:{font:"Times New Roman",size:"12",spacing:"2",margins:"apa",align:"left",pageNum:"top-right",indent:true},
+  latex:{font:"CMU Serif",size:"11",spacing:"1",margins:"latex",align:"justify",pageNum:"bottom-center",indent:true}
 };
 function fmtManual(){return $("fmtManual").value}
 function fmtStyle(){
   var m=fmtManual();
-  return m==="revista"?$("fmtJournalBase").value:m;
+  return m==="revista"?$("fmtJournalBase").value:m==="latex"?"vancouver":m;
 }
 function fmtApplyPreset(){
   var type=$("fmtType").value,manual=fmtManual();
   $("fmtJournalBox").hidden=manual!=="revista";
-  var preset=FMT_PRESETS[fmtStyle()]||FMT_PRESETS.apa7;
+  var preset=FMT_PRESETS[manual==="latex"?"latex":fmtStyle()]||FMT_PRESETS.apa7;
   var p={font:preset.font,size:preset.size,spacing:preset.spacing,margins:preset.margins,
     align:preset.align,pageNum:preset.pageNum,indent:preset.indent};
   if(type==="resumo"){p.spacing="1";p.size="12"}
+  if(type==="poster"){p.spacing="1";p.size="11";p.align="justify";p.indent=false;p.margins="estreita";p.pageNum="none"}
+  if($("fmtNumberHeadings"))$("fmtNumberHeadings").checked=manual==="latex"&&type!=="poster";
   if(type==="relatorio"&&manual==="apa7")p.spacing="1.15";
   if((type==="tcc"||type==="dissertacao")&&manual==="apa7"){
     /* dissertação em APA mantém a página APA; capa simples */
@@ -7668,6 +7671,7 @@ function fmtMarginsCm(){
   if(v==="abnt")return{top:3,left:3,bottom:2,right:2};
   if(v==="estreita")return{top:1.9,left:1.9,bottom:1.9,right:1.9};
   if(v==="larga")return{top:3.2,left:3.2,bottom:3.2,right:3.2};
+  if(v==="latex")return{top:2.8,left:3,bottom:3,right:3};
   return{top:2.54,left:2.54,bottom:2.54,right:2.54};
 }
 var fmtFigures={}; /* id -> {name,mime,dataUrl,w,h} */
@@ -8078,7 +8082,7 @@ function fmtLatexDocument(opts){
   var doc=fmtDocument({raw:true}),font=$("fmtFont").value,size=parseInt($("fmtSize").value,10);
   var spacing=parseFloat($("fmtSpacing").value),indent=$("fmtIndent").checked;
   var justify=$("fmtAlign").value==="justify",margins=fmtMarginsCm(),pageNum=$("fmtPageNum").value;
-  var numbered=$("fmtNumberHeadings").checked;
+  var numbered=$("fmtNumberHeadings").checked,poster=$("fmtType").value==="poster";
   var lang=doc.style==="abnt"||true?"brazilian":"brazilian";
   var out=[],used={};
   function L(x){out.push(x)}
@@ -8087,7 +8091,8 @@ function fmtLatexDocument(opts){
     L("\\documentclass["+(size>=12?"12pt":size+"pt")+",a4paper]{article}");
     L("\\usepackage[utf8]{inputenc}");L("\\usepackage[T1]{fontenc}");
     L("\\usepackage["+lang+"]{babel}");
-    if(/times/i.test(font))L("\\usepackage{mathptmx}");
+    if(/cmu|modern/i.test(font))L("\\usepackage{lmodern}");
+    else if(/times/i.test(font))L("\\usepackage{mathptmx}");
     else if(/arial|calibri/i.test(font))L("\\usepackage{helvet}\n\\renewcommand{\\familydefault}{\\sfdefault}");
     else if(/courier/i.test(font))L("\\usepackage{courier}");
     else if(/georgia/i.test(font))L("\\usepackage{charter}");
@@ -8103,6 +8108,7 @@ function fmtLatexDocument(opts){
       L(pageNum==="top-right"?"\\fancyhead[R]{\\thepage}":pageNum==="bottom-center"?"\\fancyfoot[C]{\\thepage}":"\\fancyfoot[R]{\\thepage}");
     }
     L("\\captionsetup{font=small,labelfont=bf}");
+    if(poster)L("\\usepackage{multicol}\n\\setlength{\\columnsep}{1cm}");
     L("\\begin{document}");L("");
   }else{
     L("% Trecho gerado pela Escrivaninha. Pacotes necessários no preâmbulo:");
@@ -8113,6 +8119,7 @@ function fmtLatexDocument(opts){
   doc.authors.forEach(function(a){head.push(latexInline(a))});
   if(doc.institution)head.push(latexInline(doc.institution));
   if(head.length){L("\\begin{center}");L(head.join(" \\\\[0.4em]\n"));L("\\end{center}");L("")}
+  if(poster)L("\\begin{multicols}{2}");
   if(doc.abstract){
     L("\\begin{center}\\textbf{"+(doc.style==="abnt"?"RESUMO":"Resumo")+"}\\end{center}");
     L(latexInline(doc.abstract));L("");
@@ -8162,6 +8169,7 @@ function fmtLatexDocument(opts){
     doc.refs.forEach(function(r){L("\\item "+latexInline(r))});
     L("\\end{list}");L("");
   }
+  if(poster)L("\\end{multicols}");
   if(!opts.bodyOnly)L("\\end{document}");
   return{tex:out.join("\n")+"\n",figures:used};
 }
@@ -8180,6 +8188,8 @@ function fmtRender(){
   var align=$("fmtAlign").value,indent=$("fmtIndent").checked;
   var margins=fmtMarginsCm();
   sheet.style.fontFamily='"'+font+'",serif';
+  sheet.classList.toggle("fmt-latex",fmtManual()==="latex"&&$("fmtType").value!=="poster");
+  sheet.classList.toggle("fmt-poster",$("fmtType").value==="poster");
   sheet.style.fontSize=(size*1.08)+"px";
   sheet.style.lineHeight=String(spacing*1.18);
   sheet.style.padding=(margins.top/29.7*100)+"% "+(margins.right/21*100)+"% "+
@@ -8350,7 +8360,7 @@ function docxImageXml(rid,n,w,h){
 }
 function fmtExportDocx(){
   if(typeof JSZip==="undefined")throw new Error("A biblioteca de arquivos não carregou.");
-  var doc=fmtDocument(),font=$("fmtFont").value,size=parseInt($("fmtSize").value,10);
+  var doc=fmtDocument(),font=$("fmtFont").value==="CMU Serif"?"Latin Modern Roman":$("fmtFont").value,size=parseInt($("fmtSize").value,10);
   var spacing=parseFloat($("fmtSpacing").value);
   var align=$("fmtAlign").value==="justify"?"both":"left";
   var indent=$("fmtIndent").checked,margins=fmtMarginsCm();
@@ -8453,11 +8463,11 @@ function fmtExportPdf(){
   var doc=fmtDocument(),size=parseInt($("fmtSize").value,10);
   var spacing=parseFloat($("fmtSpacing").value),indent=$("fmtIndent").checked;
   var margins=fmtMarginsCm(),fontName=$("fmtFont").value;
-  var pdfFont=/times|georgia/i.test(fontName)?PDFLib.StandardFonts.TimesRoman:
+  var pdfFont=/times|georgia|cmu|modern/i.test(fontName)?PDFLib.StandardFonts.TimesRoman:
     /courier/i.test(fontName)?PDFLib.StandardFonts.Courier:PDFLib.StandardFonts.Helvetica;
-  var pdfBold=/times|georgia/i.test(fontName)?PDFLib.StandardFonts.TimesRomanBold:
+  var pdfBold=/times|georgia|cmu|modern/i.test(fontName)?PDFLib.StandardFonts.TimesRomanBold:
     /courier/i.test(fontName)?PDFLib.StandardFonts.CourierBold:PDFLib.StandardFonts.HelveticaBold;
-  var pdfItalic=/times|georgia/i.test(fontName)?PDFLib.StandardFonts.TimesRomanItalic:
+  var pdfItalic=/times|georgia|cmu|modern/i.test(fontName)?PDFLib.StandardFonts.TimesRomanItalic:
     /courier/i.test(fontName)?PDFLib.StandardFonts.CourierOblique:PDFLib.StandardFonts.HelveticaOblique;
   return PDFLib.PDFDocument.create().then(function(pdf){
     return Promise.all([pdf.embedFont(pdfFont),pdf.embedFont(pdfBold),pdf.embedFont(pdfItalic)])
