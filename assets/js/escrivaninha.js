@@ -4548,7 +4548,7 @@ function runEditSave(files){
    ODT, PAGES, HTML/HTM, CSV, XML,
    LST, CBZ, CBR, CBT e CB7, tudo no navegador. Os limites de cada formato
    ficam declarados no painel (renderToolOpts) e nas mensagens de erro. */
-var readerState={book:null,idx:0,bookMode:false,font:100,urls:[],tab:"info",comments:[],notes:[],todos:[],selection:"",voiceList:[],voiceAdvance:false,voice:{playing:false,paused:false,chunks:[],pos:0}};
+var readerState={book:null,idx:0,bookMode:false,zoom:100,font:100,urls:[],tab:"info",comments:[],notes:[],todos:[],selection:"",voiceList:[],voiceAdvance:false,voice:{playing:false,paused:false,chunks:[],pos:0}};
 function readerExt(name){
   var m=/\.([a-z0-9]+)$/i.exec(name||"");
   return m?m[1].toLowerCase():"";
@@ -4754,6 +4754,11 @@ function renderReader(){
     '<button type="button" class="btn" id="readerNext">Próximo →</button>'+
     '<button type="button" class="btn" id="readerFontDown" aria-label="Diminuir letra">A−</button>'+
     '<button type="button" class="btn" id="readerFontUp" aria-label="Aumentar letra">A+</button>'+
+    '<span class="reader-zoom" role="group" aria-label="Zoom do leitor">'+
+    '<button type="button" class="btn" id="readerZoomOut" aria-label="Afastar zoom: ver grade de páginas">−</button>'+
+    '<input type="range" id="readerZoom" min="40" max="160" step="10" value="100" aria-label="Zoom: afastar mostra a grade, aproximar mostra duas páginas">'+
+    '<button type="button" class="btn" id="readerZoomIn" aria-label="Aproximar zoom: duas páginas">+</button>'+
+    '<span class="reader-zoom-val" id="readerZoomVal">100%</span></span>'+
     '<button type="button" class="btn primary" id="readerFocus" aria-pressed="false">Ampliar</button>'+
     '<button type="button" class="btn" id="readerBook" aria-pressed="false" title="Duas páginas lado a lado">Modo livro</button>'+
     '<button type="button" class="btn" id="readerFs" title="Usa a tela cheia do navegador">Tela cheia</button>'+
@@ -4824,10 +4829,11 @@ function renderReader(){
   $("readerPrev").onclick=function(){readerStep(-1)};
   $("readerNext").onclick=function(){readerStep(1)};
   $("readerBook").onclick=function(){
-    readerState.bookMode=!readerState.bookMode;
-    if(readerState.bookMode)readerState.idx=readerState.idx-(readerState.idx%2);
-    showReaderChapter(readerState.idx)};
-  $("readerToc").onchange=function(){showReaderChapter(parseInt(this.value,10)||0)};
+    setReaderZoom(readerState.bookMode?100:140)};
+  $("readerZoom").oninput=function(){setReaderZoom(parseInt(this.value,10)||100)};
+  $("readerZoomOut").onclick=function(){setReaderZoom(readerState.zoom-20)};
+  $("readerZoomIn").onclick=function(){setReaderZoom(readerState.zoom+20)};
+  $("readerToc").onchange=function(){readerState.idx=parseInt(this.value,10)||0;if(readerState.zoom<=60)setReaderZoom(100);else showReaderChapter(readerState.idx)};
   $("readerFontDown").onclick=function(){
     readerState.font=Math.max(70,readerState.font-10);applyReaderFont()};
   $("readerFontUp").onclick=function(){
@@ -4867,6 +4873,9 @@ function renderReader(){
     var btn=$("readerPanelBtn");if(btn)btn.focus({preventScroll:true});
   };
   $("readerContent").addEventListener("click",function(e){
+    var th=e.target.closest?e.target.closest("[data-reader-thumb]"):null;
+    if(th){readerState.idx=parseInt(th.getAttribute("data-reader-thumb"),10)||0;
+      setReaderZoom(100);return}
     var a=e.target.closest?e.target.closest("a[data-reader-chapter]"):null;
     if(a){e.preventDefault();showReaderChapter(parseInt(a.getAttribute("data-reader-chapter"),10)||0)}
   });
@@ -5270,7 +5279,56 @@ function applyReaderFont(){
   var c=$("readerContent");
   if(c)c.style.fontSize=readerState.font+"%";
 }
-function readerStep(dir){showReaderChapter(readerState.idx+dir*(readerState.bookMode?2:1))}
+function readerGridSnippet(ch){
+  if(!ch||ch.html==null)return esc((ch&&ch.title)||"Página");
+  var d=document.createElement("div");d.innerHTML=ch.html.replace(/></g,"> <");
+  var t=(d.textContent||"").replace(/\s+/g," ").trim();
+  return esc(t.slice(0,220)||ch.title||"Página");
+}
+function showReaderGrid(){
+  var book=readerState.book,content=$("readerContent");
+  if(!book||!content)return;
+  if(readerState.voice.playing)stopReaderVoice("Leitura em voz alta parada ao abrir a grade.");
+  content.className="reader-content grid";content.scrollTop=0;
+  content.innerHTML='<div class="reader-grid" role="list" aria-label="Grade de páginas">'+
+    book.chapters.map(function(ch,i){
+      return '<button type="button" class="reader-thumb'+(i===readerState.idx?" current":"")+
+        '" data-reader-thumb="'+i+'" aria-label="Abrir '+
+        escAttr((book.kind==="pages"?"página ":"capítulo ")+(i+1)+
+        (ch.title?": "+ch.title:""))+'"'+(i===readerState.idx?' aria-current="true"':"")+'>'+
+        '<span class="reader-thumb-page">'+readerGridSnippet(ch)+"</span>"+
+        '<span class="reader-thumb-num">'+(i+1)+"</span></button>";
+    }).join("")+"</div>";
+  var toc=$("readerToc");if(toc)toc.value=String(readerState.idx);
+  $("readerPrev").disabled=readerState.idx===0;
+  $("readerNext").disabled=readerState.idx>=book.chapters.length-1;
+  $("readerPos").textContent="Grade · "+book.chapters.length+
+    (book.kind==="pages"?" páginas":" capítulos");
+  var bb=$("readerBook");if(bb)bb.setAttribute("aria-pressed","false");
+  updateReaderInfo();
+  var cur=content.querySelector(".reader-thumb.current");
+  if(cur)cur.scrollIntoView({block:"center"});
+}
+function setReaderZoom(z){
+  readerState.zoom=Math.max(40,Math.min(160,Math.round(z/10)*10));
+  var wrap=$("readerWrap"),slider=$("readerZoom"),val=$("readerZoomVal");
+  if(wrap)wrap.style.setProperty("--rz",String(readerState.zoom/100));
+  if(slider)slider.value=String(readerState.zoom);
+  if(val)val.textContent=readerState.zoom+"%";
+  var content=$("readerContent");
+  if(content){content.classList.remove("zooming");void content.offsetWidth;
+    content.classList.add("zooming")}
+  if(readerState.zoom<=60){readerState.bookMode=false;showReaderGrid();return}
+  readerState.bookMode=readerState.zoom>=120;
+  if(readerState.bookMode)readerState.idx=readerState.idx-(readerState.idx%2);
+  showReaderChapter(readerState.idx);
+}
+function readerStep(dir){
+  if(readerState.zoom<=60){
+    var n=readerState.book?readerState.book.chapters.length:0;
+    readerState.idx=Math.max(0,Math.min(n-1,readerState.idx+dir));
+    showReaderGrid();return}
+  showReaderChapter(readerState.idx+dir*(readerState.bookMode?2:1))}
 function fillBookPage(el,ch,wanted){
   if(!ch){el.innerHTML="";el.classList.add("empty");return}
   el.classList.remove("empty");
@@ -5283,7 +5341,7 @@ function showReaderBook(i){
   var book=readerState.book,n=book.chapters.length;
   readerState.idx=Math.max(0,Math.min(n-1,i-(i%2)));
   var a=readerState.idx,content=$("readerContent");
-  content.classList.add("book");content.scrollTop=0;
+  content.classList.remove("grid");content.classList.add("book");content.scrollTop=0;
   content.innerHTML='<div class="bk-page" id="bkL"></div><div class="bk-page" id="bkR"></div>';
   fillBookPage($("bkL"),book.chapters[a],a);
   fillBookPage($("bkR"),book.chapters[a+1],a);
@@ -5304,7 +5362,7 @@ function showReaderChapter(i){
     showReaderBook(i);return;
   }
   if(bb)bb.setAttribute("aria-pressed","false");
-  $("readerContent").classList.remove("book");
+  $("readerContent").classList.remove("book","grid");
   if(readerState.voice.playing&&!readerState.voiceAdvance)
     stopReaderVoice("Leitura em voz alta parada ao trocar de capítulo/página.");
   readerState.idx=Math.max(0,Math.min(book.chapters.length-1,i));
