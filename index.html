@@ -1,133 +1,56 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="glass">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Escrivaninha — documentos no navegador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700;800&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dreampulse/computer-modern-web-font@master/font/Serif/cmun-serif.css">
 <link rel="stylesheet" href="assets/css/escrivaninha.css">
+<script src="assets/js/paleta.js"></script>
 <link rel="stylesheet" href="assets/css/topicos.css">
+<link rel="stylesheet" href="assets/css/paleta.css">
 </head>
 <body>
 <nav class="topic-nav" aria-label="Tópicos">
-  <a class="tn-brand" href="index.html">Escrivaninha</a>
+  <a class="tn-brand" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Escrivaninha</a>
   <a href="index.html" aria-current="page">Documentos</a>
   <a href="imagens.html">Imagens</a>
   <a href="index.html?abrir=reader">Leitura</a>
   <a href="#formatacao">Texto e referências</a>
-  <a class="soon" title="Próxima leva">Áudio e vídeo · em breve</a>
+  <a class="soon" aria-disabled="true" title="Próxima leva">Áudio e vídeo<small>em breve</small></a>
 </nav>
 
-<header>
-  <div class="browser-pill glass-only" aria-hidden="true"><span class="bp-nav">‹&ensp;›</span><span class="bp-addr">⌂&ensp;escrivaninha</span><span class="bp-tools">↻&ensp;＋&ensp;⤢</span></div>
-  <div class="wrap header-in">
-    <a class="brand" href="#topo"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><span>Escrivaninha<small>documentos no navegador</small></span></a>
-    <nav class="main" aria-label="Seções">
-      <a href="#ferramentas">Ferramentas</a>
-      <a href="#formulas">Fórmulas</a>
-      <a href="#tabelas">Tabelas</a>
-      <a href="#formatacao">Formatação</a>
-      <a href="#ocr-info">OCR</a>
-      <a href="#faq">Limites e perguntas</a>
-    </nav>
-    <button class="theme-btn" id="themeBtn" aria-label="Tema atual: vidro fosco. Trocar tema" title="Trocar tema: vidro, escuro, noite neon"><span aria-hidden="true">◐</span> <span class="t-full">Vidro</span><span class="t-short">Vidro</span></button>
-    <button class="cta" id="ctaBtn">Abrir documento</button>
-  </div>
-  <div class="ribbon" aria-label="Faixa de ferramentas">
-    <div class="wrap ribbon-in">
-      <div class="ribbon-group" role="group" aria-label="Converter">
-        <button type="button" data-open-tool="md"><span class="ric">MD</span>PDF → Markdown</button>
-        <button type="button" data-open-tool="docxmd"><span class="ric">DOC</span>DOCX → Markdown</button>
-        <button type="button" data-open-tool="ocr"><span class="ric">OCR</span>Texto de imagem</button>
-      </div>
-      <div class="ribbon-group" role="group" aria-label="Páginas">
-        <button type="button" data-open-tool="merge"><span class="ric">＋</span>Juntar</button>
-        <button type="button" data-open-tool="split"><span class="ric">✂</span>Dividir</button>
-        <button type="button" data-open-tool="organize"><span class="ric">▦</span>Organizar</button>
-        <button type="button" data-open-tool="compress"><span class="ric">↘</span>Comprimir</button>
-      </div>
-      <div class="ribbon-group" role="group" aria-label="Editar">
-        <button type="button" data-open-tool="edit"><span class="ric">✎</span>Editar PDF</button>
-        <button type="button" data-open-tool="sign"><span class="ric">✍</span>Assinar</button>
-        <button type="button" data-open-tool="compare"><span class="ric">≠</span>Comparar</button>
-      </div>
-      <div class="ribbon-group" role="group" aria-label="Ler e formatar">
-        <button type="button" data-open-tool="reader"><span class="ric">LER</span>Ler livro</button>
-        <button type="button" data-open-tool="latex"><span class="ric">Σ</span>Fórmulas LaTeX</button>
-        <button type="button" data-open-tool="table"><span class="ric">▤</span>Tabelas APA</button>
-        <button type="button" data-open-tool="format"><span class="ric">¶</span>Formatar</button>
-      </div>
-    </div>
-  </div>
-</header>
 
-<nav class="side-rail glass-only" aria-label="Atalhos">
-  <a href="#topo" aria-label="Início" title="Início">⌂</a>
-  <a href="#ferramentas" aria-label="Ferramentas" title="Ferramentas">♡</a>
-  <a href="#converterCard" aria-label="Conversor" title="Conversor">⬇</a>
-  <a href="#formatacao" aria-label="Formatação" title="Formatação">¶</a>
-  <a href="#faq" aria-label="Limites e perguntas" title="Limites e perguntas">⚙</a>
-</nav>
+
+
 
 <main id="topo">
   <div class="wrap">
     <section class="hero">
-      <div class="app-top glass-only">
-        <a class="app-search" href="#ferramentas"><span aria-hidden="true">⌕</span> Buscar ferramentas</a>
-        <nav class="app-pills" aria-label="Categorias">
-          <a class="on" href="#converterCard">Converter</a>
-          <a href="#ferramentas">Ferramentas</a>
-          <a href="#formulas">Fórmulas</a>
-          <a href="#tabelas">Tabelas</a>
-          <a href="#formatacao">Formatação</a>
-          <a href="#ocr-info">OCR</a>
-          <a href="#faq">Mais</a>
-        </nav>
-        <span class="app-user" aria-hidden="true"><span class="app-bell">♡<i></i></span><span class="app-avatar">É</span><span class="app-chev">⌄</span></span>
-      </div>
-      <div class="hero-top">
-        <div class="doc-head">
-          <h1>Converter, editar, ler e formatar — <em>sem sair desta mesa.</em></h1>
-          <p class="lede">A Escrivaninha reúne as ferramentas de documento que você usa no estudo e na pesquisa: PDF e DOCX viram Markdown conferível lado a lado, imagem vira texto, páginas se juntam e se organizam, livro abre para ler e texto sai formatado no manual certo.</p>
-          <div class="perks">
-            <span>Arquivo fica no seu aparelho</span>
-            <span>Sem conta</span>
-            <span>Original e resultado lado a lado</span>
-          </div>
-          <a class="glass-black-pill glass-only" href="#converterCard">⌄&ensp;Mostrar o conversor</a>
+      <div class="hub">
+        <div class="hub-copy">
+          <h1>Converter, editar, ler e formatar, sem sair desta mesa.</h1>
+          <p class="lede">Ferramentas de documento para o estudo e a pesquisa: PDF e DOCX viram Markdown conferível lado a lado, imagem vira texto, páginas se juntam e se organizam, o livro abre para ler e o texto sai formatado. Tudo roda no seu aparelho.</p>
         </div>
-        <figure class="pixel-scene">
-          <img src="assets/img/pixel-scene.svg" alt="Pixel art de uma escrivaninha à noite, com gatinho preto, livros, computador antigo, telescópio, lanternas e uma janela para a lua e a cidade neon" width="2048" height="1152">
-          <span class="scene-lights" aria-hidden="true"></span>
-          <span class="scene-chip" aria-hidden="true">aberta até tarde</span>
-          <figcaption class="neon-sign" aria-hidden="true">ESCRIVANINHA</figcaption>
-          <div class="glass-stack glass-only">
-            <div class="gs-head">
-              <span class="gs-kicker">✦ Em destaque</span>
-              <strong>Biblioteca</strong>
-              <span class="gs-sub">documentos, leitura e formatação — tudo na mesma mesa</span>
-              <span class="gs-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
-            </div>
-            <a class="gs-book b-green" href="#converterCard"><span class="gs-cover">MD</span><span class="gs-meta"><small>Converter</small><strong>PDF para Markdown</strong><span>original e resultado lado a lado</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
-            <a class="gs-book b-pink" href="#ferramentas"><span class="gs-cover">LER</span><span class="gs-meta"><small>Leitura</small><strong>Ler e-book e documento</strong><span>PDF, MD, DOCX, CSS, SVG, EPUB e mais</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
-            <a class="gs-book b-cyan" href="#formatacao"><span class="gs-cover">¶</span><span class="gs-meta"><small>Formatação</small><strong>Texto e referências</strong><span>APA 7, ABNT, Vancouver e DOI</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
-            <a class="gs-book b-beige" href="#ocr-info"><span class="gs-cover">OCR</span><span class="gs-meta"><small>Imagem</small><strong>Texto de foto e print</strong><span>escaneado vira texto editável</span></span><span class="gs-play" aria-hidden="true">▶</span></a>
-            <div class="gs-foot"><a class="gs-white" href="#converterCard">▶&ensp;Abrir</a><a class="gs-ghost" href="#ferramentas">⬇&ensp;Ferramentas</a><span class="gs-more" aria-hidden="true">···</span><span class="gs-arrows" aria-hidden="true"><i>‹</i><i>›</i></span></div>
-          </div>
-        </figure>
+        <ul class="hub-grid" aria-label="Tópicos">
+          <li><a class="hub-card c-doc" href="#converterCard"><span class="hc-ic" aria-hidden="true">PDF</span><strong>Documentos</strong><span>Converter, juntar, dividir, assinar, marca d'água, layout de impressão</span></a></li>
+          <li><a class="hub-card c-img" href="imagens.html"><span class="hc-ic" aria-hidden="true">IMG</span><strong>Imagens</strong><span>Recortar, diminuir, melhorar, tirar o fundo, ler o texto, captura de tela</span></a></li>
+          <li><a class="hub-card c-read" href="index.html?abrir=reader"><span class="hc-ic" aria-hidden="true">LER</span><strong>Leitura</strong><span>E-books e documentos num leitor ampliado</span></a></li>
+          <li><a class="hub-card c-txt" href="#formatacao"><span class="hc-ic" aria-hidden="true">Aa</span><strong>Texto e referências</strong><span>Página tipo Word com fórmulas, tabelas, APA, ABNT e DOI</span></a></li>
+          <li><span class="hub-card c-soon" aria-disabled="true"><span class="hc-ic" aria-hidden="true">♪</span><strong>Áudio e vídeo</strong><span>Transcrever, diminuir e recortar. Em breve.</span></span></li>
+        </ul>
       </div>
-
-      <div class="glass-continue glass-only"><h2>Continue daqui</h2><a href="#ferramentas">Ver tudo</a></div>
 
       <div class="window" id="converterCard">
         <div class="window-bar">
-          <span class="fname">documento — conversão</span>
+          <span class="fname">Converter um documento</span>
           <div class="tabs" role="tablist" aria-label="Modo de conversão">
             <button role="tab" id="tabPdf" aria-selected="true">PDF → Markdown</button>
             <button role="tab" id="tabDocx" aria-selected="false">DOCX → Markdown</button>
@@ -493,7 +416,7 @@
                 A numeração (Tabela 1, Figura 1, equação (1)) é automática e acompanha o manual escolhido.</p>
               </details>
               <div class="ed-wrap">
-                <span class="mini-label">Escreva direto na página</span>
+                <div class="ed-head"><span class="ed-tab" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h6M9.5 16h6"/></svg></span><span class="mini-label">Escreva direto na página</span><span class="ed-chip" id="edCount" aria-live="polite">0 palavras</span></div>
                 <div class="ed-bar" id="edBar" role="toolbar" aria-label="Ferramentas de escrita">
                   <select id="edStyle" aria-label="Estilo do parágrafo">
                     <option value="">Estilo…</option><option value="p">Texto normal</option>
@@ -703,14 +626,7 @@
   </div>
 </main>
 
-<div class="pixel-footer-strip" aria-hidden="true"><span>boa noite, bons documentos</span></div>
-<nav class="bottom-nav glass-only" aria-label="Atalhos">
-  <a href="#topo" aria-label="Início">⌂</a>
-  <a href="#ferramentas" aria-label="Ferramentas">▦</a>
-  <a class="bn-center" href="#converterCard" aria-label="Conversor">⬇</a>
-  <a href="#formatacao" aria-label="Formatação">¶</a>
-  <a href="#faq" aria-label="Limites e perguntas">⚙</a>
-</nav>
+
 <footer>
   <div class="wrap">
     <span><strong>Escrivaninha</strong> — converter, editar, ler e formatar documentos no navegador, sem upload.</span>

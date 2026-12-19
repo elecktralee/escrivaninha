@@ -1,14 +1,17 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="glass">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Escrivaninha — imagens</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight/index.css">
 <link rel="stylesheet" href="assets/css/escrivaninha.css">
+<script src="assets/js/paleta.js"></script>
 <link rel="stylesheet" href="assets/css/topicos.css">
+<link rel="stylesheet" href="assets/css/paleta.css">
 </head>
 <body class="topic-page">
 <nav class="topic-nav" aria-label="Tópicos">
@@ -17,11 +20,13 @@
   <a href="imagens.html" aria-current="page">Imagens</a>
   <a href="index.html?abrir=reader">Leitura</a>
   <a href="index.html#formatacao">Texto e referências</a>
-  <a class="soon" title="Próxima leva">Áudio e vídeo · em breve</a>
+  <a class="soon" aria-disabled="true" title="Próxima leva">Áudio e vídeo<small>em breve</small></a>
 </nav>
 <main class="wrap img-page">
-  <h1 class="tp-title">Imagens</h1>
-  <p class="tp-sub">Recorte, redimensione, diminua, melhore, converta e leia o texto de qualquer imagem ou captura de tela. Tudo roda no seu navegador; nada é enviado para servidor.</p>
+  <div class="tp-hero">
+    <h1 class="tp-title">Imagens</h1>
+    <p class="tp-sub">Recorte, redimensione, diminua, melhore, converta e leia o texto de qualquer imagem ou captura de tela. Tudo roda no seu navegador; nada é enviado para servidor.</p>
+  </div>
 
   <div class="img-drop" id="imgDrop" tabindex="0" role="button">
     <strong>Solte uma imagem aqui</strong>
@@ -78,11 +83,12 @@
         <div class="img-row"><label>Cor do fundo <input type="color" id="bgColor" value="#ffffff"></label>
           <div class="img-actions" style="align-self:end"><button type="button" class="btn" id="bgDetect">Detectar nos cantos</button></div></div>
         <label>Tolerância <span id="bgTolVal">30</span><input type="range" id="bgTol" min="1" max="120" value="30"></label>
-        <label>Suavizar a borda <span id="bgSoftVal">1</span> px<input type="range" id="bgSoft" min="0" max="6" value="1"></label>
+        <details class="img-more"><summary>Ajustes finos</summary>        <label>Suavizar a borda <span id="bgSoftVal">1</span> px<input type="range" id="bgSoft" min="0" max="6" value="1"></label>
         <label class="pill"><input type="checkbox" id="bgEdge" checked> Apagar só o fundo ligado às bordas (não fura o objeto)</label>
         <label>Fundo do resultado
           <select id="bgOut"><option value="alpha">Transparente (PNG)</option><option value="white">Branco</option><option value="color">Outra cor…</option></select></label>
         <label id="bgOutColorWrap" hidden>Cor <input type="color" id="bgOutColor" value="#e8f0ff"></label>
+        </details>
         <div class="img-actions"><button type="button" class="btn primary" id="bgApply">Remover fundo</button></div>
         <hr style="border:0;border-top:1px solid var(--line2);margin:14px 0">
         <p><b>Com inteligência artificial</b> (para foto com fundo complexo, cabelo, pelo): roda no seu navegador, não gasta token. Baixa o modelo (cerca de 40 MB) só quando você clicar, e depois fica guardado.</p>

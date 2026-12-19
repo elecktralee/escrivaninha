@@ -3,38 +3,6 @@
 var $=function(id){return document.getElementById(id)};
 var state={mode:"pdfmd",file:null,base:"documento",images:[],busy:false,pdfBytes:null};
 
-/* ---------- theme ---------- */
-var THEMES=[["glass","◐","Vidro","vidro fosco","Vidro"],["dark","☾","Escuro","escuro","Escuro"],["pixel","✦","Noite neon","pixel art noite neon","Neon"]];
-$("themeBtn").addEventListener("click",function(){
-  var cur=document.documentElement.getAttribute("data-theme")||"glass";
-  var i=0; for(var k=0;k<THEMES.length;k++){ if(THEMES[k][0]===cur) i=k; }
-  var next=THEMES[(i+1)%THEMES.length];
-  document.documentElement.setAttribute("data-theme",next[0]);
-  $("themeBtn").innerHTML='<span aria-hidden="true">'+next[1]+'</span> <span class="t-full">'+next[2]+'</span><span class="t-short">'+next[4]+'</span>';
-  $("themeBtn").setAttribute("aria-label","Tema atual: "+next[3]+". Trocar tema");
-  $("themeBtn").title="Trocar tema: vidro, escuro, noite neon";
-});
-
-/* Brilhinho pixel seguindo o ponteiro, só na noite neon. */
-(function(){
-  var fine=window.matchMedia&&window.matchMedia("(pointer:fine)").matches;
-  var calm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(!fine||calm) return;
-  var colors=["#ff2e88","#22d3ee","#ffd166","#c4b5fd"],last=0,n=0;
-  document.addEventListener("pointermove",function(ev){
-    if(document.documentElement.getAttribute("data-theme")!=="pixel") return;
-    var now=performance.now();
-    if(now-last<85) return;
-    last=now;
-    var s=document.createElement("span");
-    s.className="px-sparkle";s.setAttribute("aria-hidden","true");
-    s.style.left=ev.clientX+"px";s.style.top=ev.clientY+"px";
-    s.style.color=colors[n++%colors.length];
-    document.body.appendChild(s);
-    setTimeout(function(){s.remove();},820);
-  },{passive:true});
-})();
-
 /* ---------- tabs ---------- */
 function setMode(mode){
   state.mode=mode;
@@ -67,10 +35,6 @@ function setMode(mode){
 $("tabPdf").addEventListener("click",function(){setMode("pdfmd")});
 $("tabDocx").addEventListener("click",function(){setMode("docxmd")});
 $("tabOcr").addEventListener("click",function(){setMode("ocr")});
-$("ctaBtn").addEventListener("click",function(){
-  $("converterCard").scrollIntoView({behavior:"smooth",block:"center"});
-  $("drop").focus();
-});
 
 /* ---------- file picking / drop ---------- */
 var drop=$("drop"),input=$("fileInput");
@@ -1361,9 +1325,35 @@ var toolState={id:null,files:[],org:[],busy:false};
 (function renderToolGrid(){
   var grid=$("toolGrid");
   var order=["Converter","Páginas","Editar e assinar","Ler e formatar"];
+  var CAT_SVG={
+    "Converter":'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+    "Páginas":'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    "Editar e assinar":'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+    "Ler e formatar":'<path d="M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z"/>'
+  };
+  grid.className="tool-menu";grid.setAttribute("data-cat",order[0]);
+  var rail=document.createElement("div");rail.className="tm-rail";
+  rail.innerHTML='<span class="tm-star" aria-hidden="true">✦</span>';
+  var panel=document.createElement("div");panel.className="tm-panel";
+  panel.innerHTML='<h3 class="tm-title">Ferramentas <small id="tmCat"></small></h3>';
+  grid.appendChild(rail);grid.appendChild(panel);
+  function setCat(cat){
+    grid.setAttribute("data-cat",cat);
+    rail.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-cat")===cat?"true":"false")});
+    var t=$("tmCat");if(t)t.textContent=cat;
+  }
+  order.forEach(function(cat,i){
+    var rb=document.createElement("button");rb.type="button";rb.setAttribute("data-cat",cat);
+    rb.setAttribute("aria-label",cat);rb.title=cat;rb.setAttribute("aria-pressed","false");
+    rb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+CAT_SVG[cat]+"</svg>";
+    rb.addEventListener("click",function(){setCat(cat);var sb=$("toolSearch");if(sb&&sb.value){sb.value="";sb.dispatchEvent(new Event("input"))}});
+    rail.appendChild(rb);
+    if(i===order.length-1)return;
+  });
+  setCat(order[0]);
   order.forEach(function(cat){
     var group=document.createElement("div");
-    group.className="tool-group";
+    group.className="tool-group";group.setAttribute("data-cat",cat);
     group.innerHTML="<h3>"+cat+'</h3><div class="tool-grid"></div>';
     var inner=group.querySelector(".tool-grid");
     TOOLS.filter(function(t){return t.cat===cat}).forEach(function(t){
@@ -1372,15 +1362,16 @@ var toolState={id:null,files:[],org:[],busy:false};
       b.setAttribute("data-tool-id",t.id);
       b.innerHTML='<span class="ic" style="background:'+t.color+'">'+t.icon+"</span>"+
         "<span><h3>"+t.title+"</h3><p>"+t.desc+"</p></span>";
-      b.addEventListener("click",function(){selectTool(t.id,b)});
+      b.addEventListener("click",function(){setCat(t.cat);selectTool(t.id,b)});
       inner.appendChild(b);
     });
-    grid.appendChild(group);
+    panel.appendChild(group);
   });
   var search=$("toolSearch"),count=$("toolSearchCount");
   function norm(x){return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
   search.addEventListener("input",function(){
     var q=norm(search.value.trim()),shown=0;
+    grid.classList.toggle("searching",!!q);
     grid.querySelectorAll(".tool-group").forEach(function(group){
       var any=false;
       group.querySelectorAll(".tool-card").forEach(function(card){
@@ -1391,11 +1382,11 @@ var toolState={id:null,files:[],org:[],busy:false};
       group.style.display=any?"":"none";
     });
     count.textContent=q?shown+(shown===1?" ferramenta":" ferramentas"):"";
-    var empty=grid.querySelector(".tool-empty");
+    var empty=panel.querySelector(".tool-empty");
     if(q&&!shown&&!empty){
       empty=document.createElement("p");empty.className="tool-empty";
       empty.textContent="Nenhuma ferramenta com esse nome. Tente “juntar”, “epub” ou “referência”.";
-      grid.appendChild(empty);
+      panel.appendChild(empty);
     }else if(empty&&(shown||!q))empty.remove();
   });
   document.querySelectorAll("[data-open-tool]").forEach(function(btn){
@@ -9072,6 +9063,7 @@ wireFmtInsert();
 /* ---------- editor de página (tipo Word, com cara de LaTeX) ---------- */
 function wireEditor(){
   var root=$("edBody");
+  (function(){var c=$("edCount");if(!c||!root)return;function up(){var n=(root.innerText||"").trim().split(/\s+/).filter(Boolean).length;c.textContent=n+(n===1?" palavra":" palavras")}root.addEventListener("input",up);up();setInterval(up,2000)})();
   if(!root)return;
   try{document.execCommand("defaultParagraphSeparator",false,"p")}catch(e){}
   var saved=null,timer=null;
