@@ -144,3 +144,37 @@ html[data-mode="dark"]{--surface:rgba(255,255,255,.085);--mesh-a:.5}
 .expand-btn{background:var(--surface);border:1px solid var(--glass-line);color:var(--ink)}
 .expand-btn.on{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--g3)));border-color:rgba(255,255,255,.35);color:#fff;box-shadow:0 8px 22px -8px var(--glow)}
 html.expand-open body::before{opacity:.35}
+
+/* título da prévia + Ampliar na mesma linha, alinhados à largura da folha */
+.expand-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.expand-head .mini-label{margin:0}
+.expand-head .expand-btn{margin:0;flex:none}
+.expand-head:has(.expand-btn.on) .expand-btn{margin:0}
+
+/* alinhamento: tudo centralizado ou justificado, nada solto à esquerda */
+.sec-head{text-align:center;margin-left:auto;margin-right:auto}
+.sec-head p,.sub{margin-left:auto;margin-right:auto;text-align:justify;text-align-last:center;hyphens:auto}
+.latex-step{text-align:center;margin:28px 0 12px}
+.latex-hint,.check-note{text-align:justify;text-align-last:center;hyphens:auto}
+.check-note{max-width:62em;margin-left:auto;margin-right:auto}
+.latex-models{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.latex-model{display:grid;place-items:center;text-align:center;width:100%}
+.latex-group{justify-items:center;text-align:center}
+.latex-group>h3{text-align:center}
+.latex-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.latex-fields label{text-align:center}
+.latex-fields input{text-align:center}
+.mini-label{text-align:left}
+.expand-head .mini-label{text-align:left}
+.fmt-fields label{text-align:left}
+.tool-panel h3,.tool-panel h2{text-align:center}
+.tool-panel>p,.tool-panel .tool-desc{text-align:justify;text-align-last:center}
+.flow .step{text-align:center}
+.flow .num{margin-left:auto;margin-right:auto}
+details.faq p{text-align:justify;hyphens:auto}
+footer .wrap{justify-content:center;text-align:center}
+.tm-panel .tm-title{justify-content:center}
+.tm-panel .tm-title small{margin-left:0}
+.topic-page .tp-hero,.tp-title,.tp-sub{text-align:center}
+.tp-sub{margin-left:auto;margin-right:auto}
+.sec-head p,.sub{hyphens:manual}

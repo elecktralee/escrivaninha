@@ -9408,6 +9408,11 @@ function makeExpandable(el,label){
   btn.type="button";btn.className="expand-btn";btn.textContent="⤢ Ampliar";
   btn.setAttribute("aria-label","Ampliar "+label+" em tela cheia");
   el.parentNode.insertBefore(btn,el);
+  var lab=btn.previousElementSibling;
+  if(lab&&lab.classList.contains("mini-label")){
+    var head=document.createElement("div");head.className="expand-head";
+    lab.parentNode.insertBefore(head,lab);head.appendChild(lab);head.appendChild(btn);
+  }
   function set(on){
     el.classList.toggle("expanded",on);btn.classList.toggle("on",on);
     btn.textContent=on?"✕ Fechar":"⤢ Ampliar";
