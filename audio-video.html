@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Escrivaninha — áudio e vídeo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight/index.css">
+<link rel="stylesheet" href="assets/css/escrivaninha.css">
+<script src="assets/js/paleta.js"></script>
+<link rel="stylesheet" href="assets/css/topicos.css">
+<link rel="stylesheet" href="assets/css/paleta.css">
+</head>
+<body class="topic-page">
+<nav class="topic-nav" aria-label="Tópicos">
+  <a class="tn-brand" href="index.html">Escrivaninha</a>
+  <a href="index.html">Documentos</a>
+  <a href="imagens.html">Imagens</a>
+  <a href="index.html?abrir=reader">Leitura</a>
+  <a href="index.html#formatacao">Texto e referências</a>
+  <a href="audio-video.html" aria-current="page">Áudio e vídeo</a>
+</nav>
+<main class="wrap img-page av-page">
+  <div class="tp-hero">
+    <h1 class="tp-title">Áudio e vídeo</h1>
+    <p class="tp-sub">Recorte trechos, diminua o tamanho de um vídeo e transcreva a fala em texto. Tudo roda no seu navegador; o arquivo não é enviado para servidor.</p>
+  </div>
+
+  <div class="img-drop" id="avDrop" tabindex="0" role="button">
+    <strong>Solte um áudio ou vídeo aqui</strong>
+    <span>ou clique para escolher · MP3, WAV, M4A, OGG, MP4, WebM, MOV</span>
+    <input type="file" id="avFile" accept="audio/*,video/*" hidden>
+  </div>
+
+  <div class="img-work" id="avWork" hidden>
+    <div class="img-stage-wrap">
+      <video id="avPlayer" class="av-player" controls playsinline preload="metadata"></video>
+      <p class="img-info" id="avInfo"></p>
+    </div>
+    <div class="img-side">
+      <div class="img-tabs" role="tablist" id="avTabs">
+        <button type="button" role="tab" data-p="cut" aria-selected="true">Recortar</button>
+        <button type="button" role="tab" data-p="shrink" aria-selected="false" id="avTabShrink">Diminuir vídeo</button>
+        <button type="button" role="tab" data-p="text" aria-selected="false">Transcrever</button>
+      </div>
+
+      <section class="img-panel" data-p="cut">
+        <p>Defina o início e o fim do trecho que fica. Use o player para achar o ponto e clique em <b>Início = player</b> ou <b>Fim = player</b>.</p>
+        <div class="img-row">
+          <label>Início (s)<input type="number" id="cutA" min="0" step="0.1" value="0"></label>
+          <label>Fim (s)<input type="number" id="cutB" min="0" step="0.1" value="0"></label>
+        </div>
+        <div class="img-actions">
+          <button type="button" class="btn" id="cutSetA">Início = player</button>
+          <button type="button" class="btn" id="cutSetB">Fim = player</button>
+          <button type="button" class="btn" id="cutPlay">Ouvir o trecho</button>
+        </div>
+        <label class="pill" id="cutExactWrap" hidden><input type="checkbox" id="cutExact"> Corte exato no quadro (mais lento; sem isso o corte cai no quadro-chave mais próximo)</label>
+        <div class="img-actions"><button type="button" class="btn primary" id="cutGo">Recortar e baixar</button></div>
+        <p class="img-info" id="cutStatus" role="status"></p>
+      </section>
+
+      <section class="img-panel" data-p="shrink" hidden>
+        <p>Reduz resolução e qualidade para o vídeo ocupar menos espaço. O processamento acontece no aparelho e pode demorar em vídeo longo.</p>
+        <label>Altura do vídeo
+          <select id="shH"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select></label>
+        <label>Compressão <span id="shCrfVal">28</span> (maior = arquivo menor)<input type="range" id="shCrf" min="20" max="38" value="28"></label>
+        <label class="pill"><input type="checkbox" id="shMute"> Tirar o áudio</label>
+        <div class="img-actions"><button type="button" class="btn primary" id="shGo">Diminuir e baixar</button></div>
+        <progress id="shProg" max="100" value="0" hidden></progress>
+        <p class="img-info" id="shStatus" role="status"></p>
+      </section>
+
+      <section class="img-panel" data-p="text" hidden>
+        <label>Idioma da fala
+          <select id="trLang"><option value="portuguese" selected>Português</option><option value="english">Inglês</option><option value="spanish">Espanhol</option><option value="">Detectar</option></select></label>
+        <label>Modelo
+          <select id="trModel">
+            <option value="Xenova/whisper-tiny">Rápido (cerca de 40 MB, menos preciso)</option>
+            <option value="Xenova/whisper-base" selected>Equilibrado (cerca de 75 MB)</option>
+            <option value="Xenova/whisper-small">Mais preciso (cerca de 250 MB, mais lento)</option>
+          </select></label>
+        <p>O modelo é baixado só quando você clicar em transcrever e fica guardado no navegador. A transcrição roda no aparelho, sem conta e sem envio do áudio.</p>
+        <div class="img-actions"><button type="button" class="btn primary" id="trGo">Transcrever</button><button type="button" class="btn" id="trStop" hidden>Cancelar</button></div>
+        <progress id="trProg" max="100" value="0" hidden></progress>
+        <p class="img-info" id="trStatus" role="status"></p>
+        <textarea id="trOut" rows="10" placeholder="O texto aparece aqui. Confira: a transcrição automática erra nomes e termos técnicos." spellcheck="false"></textarea>
+        <div class="img-actions"><button type="button" class="btn" id="trCopy">Copiar</button><button type="button" class="btn" id="trTxt">Baixar .txt</button><button type="button" class="btn" id="trSrt">Baixar legenda .srt</button></div>
+      </section>
+    </div>
+  </div>
+  <p class="img-info" id="avMsg" role="status"></p>
+  <p class="tp-note"><b>Dica:</b> para transcrever uma gravação longa, recorte antes só o trecho que importa.</p>
+</main>
+<script src="assets/js/audiovideo.js"></script>
+</body>
+</html>

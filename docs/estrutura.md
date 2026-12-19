@@ -25,3 +25,11 @@ O leitor abre ampliado (`#readerWrap.full`, `setReaderFull()`), com Esc/setas e 
 - Extras da sintaxe: `{#rótulo}` no fim de legendas e de `$$ … $$`, `{ref:rótulo}` (referência cruzada), `^[texto]` (nota de rodapé) e `[[sumário]]`.
 - `fmtDocument({raw:true})` mantém `{ref}`/`^[ ]` para o LaTeX (`\ref`, `\footnote`, `\tableofcontents`); os demais formatos recebem o texto já resolvido (sumário como lista, notas ao final).
 - Numeração no editor é só CSS (counters); a numeração oficial vem de `fmtDocument`.
+
+## Páginas por tópico e visual (leva 1 e 2)
+- `index.html` (Documentos, Leitura, Texto e referências), `imagens.html` (Imagens) e `audio-video.html` (Áudio e vídeo) dividem a mesma barra `.topic-nav`. `index.html?abrir=<id da ferramenta>` abre uma ferramenta direto (usado pelo link Leitura).
+- Visual: `assets/css/paleta.css` é carregado por último em todas as páginas e define tema claro/escuro e 6 paletas por variáveis CSS. `assets/js/paleta.js` (no head) aplica `data-pal` e `data-mode` a partir do localStorage antes de pintar e injeta o seletor na barra. `topicos.css` guarda o hub e os estilos das páginas de tópico.
+- Imagens (`assets/js/imagens.js`): recortar, redimensionar, melhorar, fundo (clássico e IA no navegador), girar, exportar, OCR e captura de tela.
+- Áudio e vídeo (`assets/js/audiovideo.js`): recorte de áudio em WAV via Web Audio; recorte e redução de vídeo com ffmpeg.wasm (baixado do jsDelivr ao primeiro uso, núcleo ESM, sem multithread); transcrição com transformers.js e modelo Whisper (baixado só ao clicar).
+- Leitor: "Modo livro" mostra dois capítulos/páginas lado a lado (`.reader-content.book`), avança de 2 em 2 e mostra "1-2/N". Setas do teclado seguem o modo.
+- Ao mexer em cores, usar `--ink`, `--on-ink`, `--solid`, `--glass-line`; nunca `#fff` fixo sobre `--ink`, que vira claro no escuro.
