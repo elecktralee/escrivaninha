@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="glass">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>Escrivaninha — imagens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="assets/css/escrivaninha.css">
+<link rel="stylesheet" href="assets/css/topicos.css">
+</head>
+<body class="topic-page">
+<nav class="topic-nav" aria-label="Tópicos">
+  <a class="tn-brand" href="index.html">Escrivaninha</a>
+  <a href="index.html">Documentos</a>
+  <a href="imagens.html" aria-current="page">Imagens</a>
+  <a href="index.html?abrir=reader">Leitura</a>
+  <a href="index.html#formatacao">Texto e referências</a>
+  <a class="soon" title="Próxima leva">Áudio e vídeo · em breve</a>
+</nav>
+<main class="wrap img-page">
+  <h1 class="tp-title">Imagens</h1>
+  <p class="tp-sub">Recorte, redimensione, diminua, melhore, converta e leia o texto de qualquer imagem ou captura de tela. Tudo roda no seu navegador; nada é enviado para servidor.</p>
+
+  <div class="img-drop" id="imgDrop" tabindex="0" role="button">
+    <strong>Solte uma imagem aqui</strong>
+    <span>ou clique para escolher · cole com Ctrl+V · ou</span>
+    <span class="img-drop-btns"><button type="button" class="btn" id="imgGrab">📷 Capturar a tela</button></span>
+    <input type="file" id="imgFile" accept="image/*" hidden>
+  </div>
+
+  <div class="img-work" id="imgWork" hidden>
+    <div class="img-stage-wrap">
+      <div class="img-stage" id="imgStage"><canvas id="imgView"></canvas><div class="crop-box" id="cropBox" hidden></div></div>
+      <p class="img-info" id="imgInfo"></p>
+      <div class="img-undo"><button type="button" class="btn" id="imgUndo">↶ Desfazer</button><button type="button" class="btn" id="imgReset">Voltar ao original</button><button type="button" class="btn" id="imgNew">Trocar imagem</button></div>
+    </div>
+    <div class="img-side">
+      <div class="img-tabs" role="tablist" id="imgTabs">
+        <button type="button" role="tab" data-p="crop" aria-selected="true">Recortar</button>
+        <button type="button" role="tab" data-p="size" aria-selected="false">Tamanho</button>
+        <button type="button" role="tab" data-p="enh" aria-selected="false">Melhorar</button>
+        <button type="button" role="tab" data-p="rot" aria-selected="false">Girar</button>
+        <button type="button" role="tab" data-p="exp" aria-selected="false">Exportar</button>
+        <button type="button" role="tab" data-p="ocr" aria-selected="false">Ler texto</button>
+      </div>
+
+      <section class="img-panel" data-p="crop">
+        <p>Arraste sobre a imagem para marcar a área. Para recortar a captura de tela só no trecho que importa, marque aqui e depois use <b>Ler texto</b>.</p>
+        <label>Proporção
+          <select id="cropAspect"><option value="0">Livre</option><option value="1">1:1 (quadrado)</option><option value="1.3333">4:3</option><option value="1.7778">16:9</option><option value="0.75">3:4 (retrato)</option><option value="0.5625">9:16 (stories)</option><option value="1.4142">A4 (paisagem)</option><option value="0.7071">A4 (retrato)</option></select></label>
+        <div class="img-actions"><button type="button" class="btn primary" id="cropApply">Aplicar recorte</button><button type="button" class="btn" id="cropAll">Selecionar tudo</button><button type="button" class="btn" id="cropAuto">Cortar bordas vazias</button></div>
+      </section>
+
+      <section class="img-panel" data-p="size" hidden>
+        <div class="img-row"><label>Largura (px)<input type="number" id="szW" min="1" max="12000"></label>
+          <label>Altura (px)<input type="number" id="szH" min="1" max="12000"></label></div>
+        <label class="pill"><input type="checkbox" id="szLock" checked> Manter proporção</label>
+        <label>Ou em porcentagem <span id="szPctVal">100%</span><input type="range" id="szPct" min="5" max="300" value="100"></label>
+        <label>Atalhos
+          <select id="szPreset"><option value="">Escolher…</option><option value="3840">4K · 3840 px de largura</option><option value="1920">Full HD · 1920 px</option><option value="1280">HD · 1280 px</option><option value="1080">Instagram · 1080 px</option><option value="800">Site · 800 px</option><option value="512">Ícone grande · 512 px</option><option value="256">Miniatura · 256 px</option></select></label>
+        <div class="img-actions"><button type="button" class="btn primary" id="szApply">Redimensionar</button></div>
+      </section>
+
+      <section class="img-panel" data-p="enh" hidden>
+        <label>Brilho <span id="enBVal">0</span><input type="range" id="enB" min="-60" max="60" value="0"></label>
+        <label>Contraste <span id="enCVal">0</span><input type="range" id="enC" min="-60" max="80" value="0"></label>
+        <label>Saturação <span id="enSVal">0</span><input type="range" id="enS" min="-100" max="100" value="0"></label>
+        <label>Nitidez <span id="enNVal">0</span><input type="range" id="enN" min="0" max="100" value="0"></label>
+        <div class="img-actions"><button type="button" class="btn" id="enAuto">Melhorar automático</button><button type="button" class="btn" id="enDoc">Modo documento (P&amp;B limpo)</button><button type="button" class="btn" id="enZero">Zerar</button></div>
+        <div class="img-actions"><button type="button" class="btn primary" id="enApply">Aplicar</button></div>
+      </section>
+
+      <section class="img-panel" data-p="rot" hidden>
+        <div class="img-actions"><button type="button" class="btn" data-rot="-90">⟲ 90° esquerda</button><button type="button" class="btn" data-rot="90">⟳ 90° direita</button><button type="button" class="btn" data-rot="180">180°</button></div>
+        <div class="img-actions"><button type="button" class="btn" data-flip="h">↔ Espelhar</button><button type="button" class="btn" data-flip="v">↕ Inverter</button></div>
+        <label>Endireitar foto torta <span id="rtVal">0°</span><input type="range" id="rtAng" min="-15" max="15" step="0.5" value="0"></label>
+        <div class="img-actions"><button type="button" class="btn primary" id="rtApply">Aplicar ângulo</button></div>
+      </section>
+
+      <section class="img-panel" data-p="exp" hidden>
+        <label>Formato
+          <select id="exFmt"><option value="image/png">PNG (sem perda, aceita transparência)</option><option value="image/jpeg" selected>JPG (menor, para fotos)</option><option value="image/webp">WebP (menor ainda)</option></select></label>
+        <label>Qualidade <span id="exQVal">85%</span><input type="range" id="exQ" min="20" max="100" value="85"></label>
+        <label>Limitar o tamanho do arquivo (KB, opcional)<input type="number" id="exKb" min="10" placeholder="ex.: 300 · deixa menor sem passar do limite"></label>
+        <label>Largura máxima (px, opcional)<input type="number" id="exMaxW" min="16" placeholder="ex.: 1600"></label>
+        <p class="img-info" id="exInfo"></p>
+        <div class="img-actions"><button type="button" class="btn primary" id="exGo">Baixar imagem</button><button type="button" class="btn" id="exCopy">Copiar imagem</button><button type="button" class="btn" id="exPdf">Salvar como PDF</button></div>
+      </section>
+
+      <section class="img-panel" data-p="ocr" hidden>
+        <label>Idioma
+          <select id="ocLang"><option value="por">Português</option><option value="eng">Inglês</option><option value="por+eng">Português + inglês</option><option value="spa">Espanhol</option></select></label>
+        <div class="img-actions"><button type="button" class="btn primary" id="ocGo">Ler texto da imagem</button><button type="button" class="btn" id="ocGrab">📷 Capturar tela e ler</button></div>
+        <p class="img-info" id="ocStatus"></p>
+        <textarea id="ocOut" rows="9" placeholder="O texto lido aparece aqui. Confira, o OCR pode errar." spellcheck="false"></textarea>
+        <div class="img-actions"><button type="button" class="btn" id="ocCopy">Copiar texto</button><button type="button" class="btn" id="ocTxt">Baixar .txt</button></div>
+      </section>
+    </div>
+  </div>
+  <p class="img-info" id="imgMsg" role="status"></p>
+  <p class="tp-note"><b>Em breve nesta página:</b> remover fundo e criar PNG transparente. Cada leva já entra no ar pronta.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="assets/js/imagens.js"></script>
+</body>
+</html>

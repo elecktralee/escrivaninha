@@ -1259,6 +1259,14 @@ var TOOLS=[
   desc:"Word atual (.docx) com títulos, negrito/itálico, listas, links, tabelas e notas; perdas declaradas."},
  {id:"ocr",cat:"Converter",icon:"OCR",color:"#8a5a2b",title:"OCR · texto de imagem",
   desc:"Extrai texto de PDF escaneado, JPG e PNG."},
+ {id:"docxpdf",cat:"Converter",icon:"PDF",color:"#b3372a",title:"DOCX para PDF",
+  desc:"Word atual vira PDF com títulos, listas e tabelas. .doc antigo precisa ser salvo como .docx."},
+ {id:"scanpdf",cat:"Converter",icon:"🔍",color:"#8a5a2b",title:"PDF escaneado pesquisável",
+  desc:"Mantém a imagem e acrescenta texto invisível para buscar e copiar (OCR)."},
+ {id:"watermark",cat:"Editar e assinar",icon:"◈",color:"#5b5ea6",title:"Marca d'água",
+  desc:"Texto ou imagem em todas as páginas, no centro ou em mosaico, com opacidade e ângulo."},
+ {id:"printlayout",cat:"Páginas",icon:"▤",color:"#2b7a8a",title:"Layout de impressão",
+  desc:"Várias páginas por folha, livreto, margem de encadernação e tamanho de papel personalizado."},
  {id:"merge",cat:"Páginas",icon:"＋",color:"#b3372a",title:"Juntar (merge) PDF e DOCX",
   desc:"Combine vários arquivos num só, na ordem que você quiser."},
  {id:"split",cat:"Páginas",icon:"✂",color:"#c26a1b",title:"Dividir PDF e DOCX",
@@ -1329,6 +1337,18 @@ var TOOL_CFG={
  imgpdf:{accept:"image/jpeg,image/png,.jpg,.jpeg,.png",multiple:true,runLabel:"Criar PDF",
    title:"JPG/PNG para PDF",desc:"Solte as imagens na ordem desejada (dá para reordenar com as setas). Cada imagem vira uma página.",
    dropTitle:"Solte JPGs ou PNGs aqui",dropSub:"pode soltar vários de uma vez"},
+ docxpdf:{accept:".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document",multiple:false,runLabel:"Converter para PDF",
+   title:"DOCX para PDF",desc:"Refaz o texto do Word em PDF A4: títulos, negrito/itálico, listas, tabelas e quebras de página. Imagens e cabeçalhos não entram; para fidelidade total use Salvar como PDF no Word.",
+   dropTitle:"Solte o DOCX aqui",dropSub:"um arquivo por vez"},
+ scanpdf:{accept:"application/pdf,.pdf",multiple:false,runLabel:"Tornar pesquisável",
+   title:"PDF escaneado pesquisável",desc:"Lê cada página com OCR e coloca o texto invisível sobre a imagem original. Demora cerca de 10 a 30 s por página e baixa o idioma na primeira vez.",
+   dropTitle:"Solte o PDF escaneado aqui",dropSub:"um arquivo por vez"},
+ watermark:{accept:"application/pdf,.pdf",multiple:false,runLabel:"Aplicar marca d'água",
+   title:"Marca d'água no PDF",desc:"Escreva um texto (ex.: RASCUNHO, CONFIDENCIAL) ou use uma imagem/logo. Escolha opacidade, ângulo e páginas.",
+   dropTitle:"Solte o PDF aqui",dropSub:"um arquivo por vez"},
+ printlayout:{accept:"application/pdf,.pdf",multiple:false,runLabel:"Montar para impressão",
+   title:"Layout de impressão",desc:"Páginas por folha (2, 4, 6, 9…), livreto dobrado ao meio, margens, espaço entre páginas, margem de encadernação e tamanho de papel (A4, A3, Carta, personalizado).",
+   dropTitle:"Solte o PDF aqui",dropSub:"um arquivo por vez"},
  reader:{accept:".pdf,.md,.markdown,.docx,.doc,.css,.svg,.epub,.mobi,.azw3,.azw,.kfx,.azw8,.prc,.djvu,.djv,.fb2,.txt,.rtf,.odt,.pages,.html,.htm,.csv,.xml,.lst,.cbz,.cbr,.cbt,.cb7",
    multiple:false,runLabel:"Baixar texto do livro (.txt)",
    title:"Ler e-book e documento",
@@ -1518,6 +1538,32 @@ function renderToolOpts(id){
     $("optJpgQ").addEventListener("input",function(){
       $("optJpgQVal").textContent=this.value+"%";
     });
+  }else if(id==="scanpdf"){
+    o.innerHTML=
+      field("Idioma do texto",'<select id="optScanLang"><option value="por">Português</option><option value="eng">Inglês</option><option value="por+eng">Português + inglês</option><option value="spa">Espanhol</option></select>')+
+      '<label class="pill"><input type="checkbox" id="optScanOnly" checked> Pular páginas que já têm texto</label>';
+  }else if(id==="watermark"){
+    o.innerHTML=
+      field("Texto",'<input type="text" id="optWmText" value="RASCUNHO" placeholder="deixe vazio para usar só imagem">')+
+      field("ou imagem/logo (PNG ou JPG)",'<input type="file" id="optWmImg" accept="image/png,image/jpeg">')+
+      field("Posição",'<select id="optWmMode"><option value="center">Centro</option><option value="tile">Mosaico (repetida)</option></select>')+
+      field("Tamanho (texto em pt; imagem em % da largura)",'<input type="number" id="optWmSize" value="72" min="8" max="400" style="width:96px">')+
+      field("Opacidade %",'<input type="number" id="optWmOpacity" value="25" min="3" max="100" style="width:96px">')+
+      field("Ângulo",'<input type="number" id="optWmAngle" value="45" min="-180" max="180" style="width:96px">')+
+      field("Cor do texto",'<input type="color" id="optWmColor" value="#888888">')+
+      field("Páginas (ex.: 1, 3-5)",'<input type="text" id="optWmPages" placeholder="vazio = todas">');
+  }else if(id==="printlayout"){
+    o.innerHTML=
+      field("Montagem",'<select id="optPlMode"><option value="nup">Várias páginas por folha</option><option value="booklet">Livreto (frente e verso, dobrado)</option></select>')+
+      field("Páginas por folha",'<select id="optPlPer"><option>1</option><option selected>2</option><option>4</option><option>6</option><option>8</option><option>9</option><option>12</option><option>16</option></select>')+
+      field("Papel",'<select id="optPlSheet"><option value="a4">A4</option><option value="a3">A3</option><option value="a5">A5</option><option value="letter">Carta</option><option value="legal">Ofício</option><option value="custom">Personalizado…</option></select>')+
+      field("Largura × altura (mm, se personalizado)",'<span style="display:flex;gap:6px"><input type="number" id="optPlW" value="210" min="50" style="width:84px"><input type="number" id="optPlH" value="297" min="50" style="width:84px"></span>')+
+      field("Orientação",'<select id="optPlOrient"><option value="auto">Automática</option><option value="portrait">Retrato</option><option value="landscape">Paisagem</option></select>')+
+      field("Margem (mm)",'<input type="number" id="optPlMargin" value="10" min="0" max="60" style="width:84px">')+
+      field("Espaço entre páginas (mm)",'<input type="number" id="optPlGap" value="4" min="0" max="40" style="width:84px">')+
+      field("Margem de encadernação (mm)",'<input type="number" id="optPlGutter" value="0" min="0" max="40" style="width:84px">')+
+      '<label class="pill"><input type="checkbox" id="optPlBorder"> Moldura em volta de cada página</label>'+
+      '<label class="pill"><input type="checkbox" id="optPlMarks" checked> Marca de dobra (livreto)</label>';
   }else if(id==="imgpdf"){
     o.innerHTML=
       field("Tamanho da página",'<select id="optImgSize"><option value="a4">A4 (orientação automática)</option><option value="fit">Do tamanho da imagem</option></select>')+
@@ -1566,6 +1612,7 @@ function addToolFiles(fileList){
   function accepted(f){
     if(id==="imgpdf")return /\.(jpe?g|png)$/i.test(f.name)||/^image\/(jpeg|png)$/.test(f.type);
     if(id==="compare")return isPdfFile(f)||isDocxFile(f)||isTextFile(f);
+    if(id==="docxpdf")return isDocxFile(f);
     if(id==="merge"||id==="split"||id==="compress"||id==="removepages"||id==="pagenum"||id==="sign")
       return isPdfFile(f)||isDocxFile(f);
     if(id==="reader")
@@ -1726,8 +1773,328 @@ $("toolRun").addEventListener("click",function(){
     toolState.busy=false;$("toolRun").disabled=false;
   });
 });
+/* ---------- leva 1: DOCX→PDF, PDF de varredura pesquisável, marca d'água, layout de impressão ---------- */
+var PT_MM=72/25.4;
+function winAnsi(s){return String(s||"").replace(/[\u2010-\u2012]/g,"-").replace(/\u00a0/g," ").replace(/[^\u0020-\u007e\u00a1-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u20ac]/g,"?")}
+function sheetSizePt(kind,wMm,hMm){
+  var m={a4:[595.28,841.89],a3:[841.89,1190.55],a5:[419.53,595.28],letter:[612,792],legal:[612,1008]};
+  if(kind==="custom")return [Math.max(50,(+wMm||210))*PT_MM,Math.max(50,(+hMm||297))*PT_MM];
+  return m[kind]||m.a4;
+}
+/* --- DOCX -> blocos --- */
+function docxToPdfBlocks(bytes){
+  if(typeof JSZip==="undefined")return Promise.reject(new Error("A biblioteca de .zip não carregou."));
+  var W="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  return JSZip.loadAsync(bytes).then(function(zip){
+    var f=zip.file("word/document.xml");
+    if(!f)throw new Error("Este arquivo não parece um DOCX válido.");
+    return f.async("string");
+  }).then(function(xml){
+    var doc=new DOMParser().parseFromString(xml,"application/xml");
+    var body=doc.getElementsByTagNameNS(W,"body")[0];
+    if(!body)throw new Error("Não achei o corpo do documento.");
+    function kids(el,name){return Array.prototype.filter.call(el.childNodes,function(n){return n.nodeType===1&&n.localName===name})}
+    function on(el){if(!el)return false;var v=el.getAttributeNS(W,"val");return v!=="0"&&v!=="false"&&v!=="none"}
+    function para(p){
+      var runs=[],pPr=kids(p,"pPr")[0],style="",jc="left",bullet=false,pb=false;
+      if(pPr){
+        var ps=kids(pPr,"pStyle")[0];if(ps)style=ps.getAttributeNS(W,"val")||"";
+        var j=kids(pPr,"jc")[0];if(j)jc=j.getAttributeNS(W,"val")||"left";
+        bullet=!!kids(pPr,"numPr")[0]||/list|lista|marcador/i.test(style);pb=!!kids(pPr,"pageBreakBefore")[0];
+      }
+      function collect(node,inherit){
+        Array.prototype.forEach.call(node.childNodes,function(n){
+          if(n.nodeType!==1)return;
+          if(n.localName==="r"){
+            var rPr=kids(n,"rPr")[0],b=inherit.b,i=inherit.i;
+            if(rPr){var rb=kids(rPr,"b")[0],ri=kids(rPr,"i")[0];if(rb)b=on(rb);if(ri)i=on(ri)}
+            Array.prototype.forEach.call(n.childNodes,function(c){
+              if(c.nodeType!==1)return;
+              if(c.localName==="t")runs.push({t:c.textContent,b:b,i:i});
+              else if(c.localName==="tab")runs.push({t:"    ",b:b,i:i});
+              else if(c.localName==="br"){
+                if(c.getAttributeNS(W,"type")==="page")runs.push({pagebreak:true});else runs.push({t:"\n",b:b,i:i});
+              }
+            });
+          }else if(n.localName==="hyperlink"||n.localName==="smartTag"||n.localName==="sdt"||n.localName==="sdtContent"||n.localName==="ins")collect(n,inherit);
+        });
+      }
+      collect(p,{b:false,i:false});
+      var m=style.match(/^(?:heading|t[ií]tulo)\s*([1-6])/i),level=m?+m[1]:(/^title$|^t[ií]tulo$/i.test(style)?1:0);
+      return {kind:"p",runs:runs,jc:jc,level:level,bullet:bullet,pagebreak:pb};
+    }
+    var blocks=[];
+    Array.prototype.forEach.call(body.childNodes,function(n){
+      if(n.nodeType!==1)return;
+      if(n.localName==="p")blocks.push(para(n));
+      else if(n.localName==="tbl"){
+        var rows=kids(n,"tr").map(function(tr){
+          return kids(tr,"tc").map(function(tc){
+            return kids(tc,"p").map(function(p){return para(p).runs.map(function(r){return r.t||""}).join("")}).join("\n");
+          });
+        });
+        if(rows.length)blocks.push({kind:"table",rows:rows});
+      }
+    });
+    return blocks;
+  });
+}
+function blocksToPdf(blocks,opts){
+  opts=opts||{};
+  var PL=PDFLib;
+  return PL.PDFDocument.create().then(function(pdf){
+    return Promise.all([pdf.embedFont(PL.StandardFonts.TimesRoman),pdf.embedFont(PL.StandardFonts.TimesRomanBold),
+      pdf.embedFont(PL.StandardFonts.TimesRomanItalic),pdf.embedFont(PL.StandardFonts.TimesRomanBoldItalic)]).then(function(F){
+      var size=sheetSizePt("a4"),PW=size[0],PH=size[1],M=opts.margin||72;
+      var page=pdf.addPage([PW,PH]),y=PH-M,pageNo=1;
+      function fnt(b,i){return F[(b?1:0)+(i?2:0)]}
+      function newPage(){page=pdf.addPage([PW,PH]);y=PH-M;pageNo++}
+      function need(h){if(y-h<M)newPage()}
+      function layout(runs,width,fs){
+        var lines=[[]],lineW=0,sp;
+        runs.forEach(function(r){
+          if(r.pagebreak)return;
+          String(r.t||"").split(/(\n)/).forEach(function(seg){
+            if(seg==="\n"){lines.push([]);lineW=0;return}
+            seg.split(/(\s+)/).forEach(function(tok){
+              if(!tok)return;
+              var f=fnt(r.b,r.i),t=winAnsi(tok),w=f.widthOfTextAtSize(t,fs);
+              if(/^\s+$/.test(tok)){if(lineW===0)return;lines[lines.length-1].push({t:" ",f:f,w:f.widthOfTextAtSize(" ",fs),sp:true});lineW+=f.widthOfTextAtSize(" ",fs);return}
+              if(lineW+w>width&&lineW>0){
+                var last=lines[lines.length-1];while(last.length&&last[last.length-1].sp){lineW-=last.pop().w}
+                lines.push([]);lineW=0;
+              }
+              lines[lines.length-1].push({t:t,f:f,w:w});lineW+=w;
+            });
+          });
+        });
+        return lines;
+      }
+      function drawLines(lines,x0,width,fs,lh,jc,blockIdx){
+        lines.forEach(function(line,li){
+          need(lh);
+          var total=line.reduce(function(a,t){return a+t.w},0),x=x0,gap=0;
+          if(jc==="center")x=x0+(width-total)/2;
+          else if(jc==="right")x=x0+width-total;
+          else if(jc==="both"&&li<lines.length-1){
+            var sps=line.filter(function(t){return t.sp}).length;
+            if(sps)gap=(width-total)/sps;
+          }
+          line.forEach(function(t){
+            if(!t.sp||gap===0){if(!t.sp)page.drawText(t.t,{x:x,y:y-fs,size:fs,font:t.f})}
+            x+=t.w+(t.sp?gap:0);
+          });
+          y-=lh;
+        });
+      }
+      blocks.forEach(function(b){
+        if(b.kind==="p"){
+          if(b.pagebreak||b.runs.some(function(r){return r.pagebreak}))newPage();
+          var lvl=b.level,fs=lvl===1?18:lvl===2?15:lvl>=3?13:12;
+          var runs=b.runs.map(function(r){return lvl?{t:r.t,b:true,i:r.i,pagebreak:r.pagebreak}:r});
+          if(b.bullet)runs=[{t:"\u2022 "}].concat(runs);
+          var txt=runs.map(function(r){return r.t||""}).join("").trim();
+          if(!txt){y-=fs*0.8;return}
+          var lines=layout(runs,PW-2*M-(b.bullet?14:0),fs),lh=fs*1.32;
+          if(lvl)need(lh*2+8);
+          drawLines(lines,M+(b.bullet?14:0),PW-2*M-(b.bullet?14:0),fs,lh,b.jc==="both"&&!lvl?"both":b.jc==="center"?"center":b.jc==="right"?"right":"left");
+          y-=lvl?6:4;
+        }else if(b.kind==="table"){
+          var cols=Math.max.apply(null,b.rows.map(function(r){return r.length})),cw=(PW-2*M)/cols,fs2=10,pad=4;
+          b.rows.forEach(function(r,ri){
+            var cells=[];for(var c=0;c<cols;c++)cells.push(layout([{t:r[c]||"",b:ri===0}],cw-2*pad,fs2));
+            var h=Math.max.apply(null,cells.map(function(l){return l.length}))*fs2*1.3+2*pad;
+            need(h);
+            for(var c2=0;c2<cols;c2++){
+              var x=M+c2*cw;
+              page.drawRectangle({x:x,y:y-h,width:cw,height:h,borderColor:PL.rgb(0.35,0.35,0.35),borderWidth:0.6});
+              var yy=y-pad;
+              cells[c2].forEach(function(line){
+                var xx=x+pad;line.forEach(function(t){if(!t.sp)page.drawText(t.t,{x:xx,y:yy-fs2,size:fs2,font:t.f});xx+=t.w});
+                yy-=fs2*1.3;
+              });
+            }
+            y-=h;
+          });
+          y-=8;
+        }
+      });
+      var pages=pdf.getPages();
+      pages.forEach(function(pg,i){
+        var s=String(i+1),w=F[0].widthOfTextAtSize(s,10);
+        pg.drawText(s,{x:(PW-w)/2,y:M/2-4,size:10,font:F[0],color:PL.rgb(0.35,0.35,0.35)});
+      });
+      return pdf.save();
+    });
+  });
+}
+function runDocxPdf(files){
+  var f=files[0];
+  if(/\.doc$/i.test(f.name)&&!isDocxFile(f))throw new Error("Este é um .doc antigo (Word 97-2003). Abra no Word, use Arquivo → Salvar como → .docx e envie de novo.");
+  return fileBytes(f).then(docxToPdfBlocks).then(function(blocks){
+    setToolProgress(0.6);return blocksToPdf(blocks);
+  }).then(function(bytes){
+    addResult(new Blob([bytes],{type:"application/pdf"}),baseName(f.name)+".pdf","texto, títulos, listas e tabelas");
+    setToolStatus("Pronto. Esta conversão refaz o texto no navegador: imagens, caixas de texto, cabeçalho/rodapé e a fonte original do Word não entram. Para fidelidade total, use Salvar como PDF no Word.");
+  });
+}
+/* --- PDF de varredura -> pesquisável --- */
+function ocrWordsOf(data){
+  var out=[];
+  (data.blocks||[]).forEach(function(b){(b.paragraphs||[]).forEach(function(p){(p.lines||[]).forEach(function(l){(l.words||[]).forEach(function(w){
+    if(w.text&&w.text.trim()&&w.bbox)out.push(w);
+  })})})});
+  return out;
+}
+function runScanPdf(files){
+  var f=files[0],lang=$("optScanLang").value,only=$("optScanOnly").checked;
+  var inBytes,pdfjs,outDoc,font,pageCount,total=0;
+  return fileBytes(f).then(function(bytes){
+    inBytes=bytes;
+    return Promise.all([loadPdf(bytes.slice(0)),pdfLibDoc(bytes.slice(0))]);
+  }).then(function(r){
+    pdfjs=r[0];outDoc=r[1];pageCount=pdfjs.numPages;
+    return outDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+  }).then(function(fo){
+    font=fo;
+    var chain=Promise.resolve(),skipped=0;
+    for(var n=1;n<=pageCount;n++)(function(num){
+      chain=chain.then(function(){
+        setToolProgress(0.05+0.9*(num-1)/pageCount);
+        setToolStatus("Página "+num+" de "+pageCount+" — lendo o texto…");
+        return pdfjs.getPage(num).then(function(page){
+          var hasText=only?page.getTextContent().then(function(tc){return tc.items.filter(function(i){return i.str&&i.str.trim()}).length>20}):Promise.resolve(false);
+          return hasText.then(function(has){
+            if(has){skipped++;return}
+            return renderPageCanvas(page,2200,3.5).then(function(canvas){
+              return getOcrWorker(lang).then(function(w){
+                return w.setParameters({tessedit_pageseg_mode:"1",user_defined_dpi:"300"}).then(function(){
+                  return w.recognize(canvas,{},{text:true,blocks:true});
+                });
+              }).then(function(res){
+                var op=outDoc.getPage(num-1),sz=op.getSize();
+                var rot=op.getRotation().angle%360;
+                var sx=sz.width/canvas.width,sy=sz.height/canvas.height;
+                if(rot!==0)return;
+                ocrWordsOf(res.data).forEach(function(w){
+                  var t=winAnsi(w.text);
+                  var bw=(w.bbox.x1-w.bbox.x0)*sx,bh=(w.bbox.y1-w.bbox.y0)*sy;
+                  var fw=font.widthOfTextAtSize(t,1)||1;
+                  var size=Math.max(2,Math.min(bw/fw,bh*1.25));
+                  try{op.drawText(t,{x:w.bbox.x0*sx,y:sz.height-w.bbox.y1*sy+bh*0.2,size:size,font:font,opacity:0});total++}catch(e){}
+                });
+              });
+            });
+          });
+        });
+      });
+    })(n);
+    return chain.then(function(){return skipped});
+  }).then(function(skipped){
+    return outDoc.save().then(function(bytes){
+      addResult(new Blob([bytes],{type:"application/pdf"}),baseName(f.name)+"-pesquisavel.pdf",total+" palavras reconhecidas");
+      setToolStatus("Pronto: o PDF mantém a imagem original e ganhou uma camada de texto invisível, então dá para buscar e copiar."+(skipped?" "+skipped+" página(s) já tinham texto e foram deixadas como estavam.":"")+" Confira a leitura em trechos importantes: OCR pode errar.");
+    });
+  });
+}
+/* --- marca d'água --- */
+function hexRgb(h){var m=/^#?([0-9a-f]{6})$/i.exec(h||"");var n=m?parseInt(m[1],16):0x888888;return PDFLib.rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255)}
+function runWatermark(files){
+  var f=files[0],text=winAnsi($("optWmText").value.trim()),imgFile=$("optWmImg").files[0];
+  if(!text&&!imgFile)throw new Error("Escreva o texto da marca d'água ou escolha uma imagem.");
+  var op=Math.max(0.03,Math.min(1,(+$("optWmOpacity").value||25)/100)),angle=+$("optWmAngle").value||0;
+  var mode=$("optWmMode").value,sizeOpt=+$("optWmSize").value||60,color=hexRgb($("optWmColor").value);
+  var pagesText=$("optWmPages").value.trim();
+  return Promise.all([fileBytes(f),imgFile?fileBytes(imgFile):null]).then(function(r){
+    return pdfLibDoc(r[0]).then(function(doc){
+      var total=doc.getPageCount(),sel=null;
+      if(pagesText){sel=[];parseRanges(pagesText,total).forEach(function(g){g.forEach(function(i){if(sel.indexOf(i)<0)sel.push(i)})});
+        if(!sel.length)throw new Error("Páginas inválidas para um PDF de "+total+" páginas.")}
+      return Promise.all([doc.embedFont(PDFLib.StandardFonts.HelveticaBold),
+        r[1]?(/png$/i.test(imgFile.name)||imgFile.type==="image/png"?doc.embedPng(r[1]):doc.embedJpg(r[1])):null]).then(function(res){
+        var font=res[0],img=res[1];
+        doc.getPages().forEach(function(pg,i){
+          if(sel&&sel.indexOf(i)<0)return;
+          var s=pg.getSize(),rad=angle*Math.PI/180;
+          function stamp(cx,cy){
+            var w,h;
+            if(img){
+              w=s.width*sizeOpt/100;h=w*img.height/img.width;
+            }else{w=font.widthOfTextAtSize(text,sizeOpt);h=sizeOpt}
+            /* ponto de origem tal que o centro do desenho fique em (cx,cy) depois de girar */
+            var ox=cx-(w/2*Math.cos(rad)-h/2*Math.sin(rad)),oy=cy-(w/2*Math.sin(rad)+h/2*Math.cos(rad));
+            if(img)pg.drawImage(img,{x:ox,y:oy,width:w,height:h,rotate:PDFLib.degrees(angle),opacity:op});
+            else pg.drawText(text,{x:ox,y:oy,size:sizeOpt,font:font,color:color,opacity:op,rotate:PDFLib.degrees(angle)});
+          }
+          if(mode==="tile"){
+            var stepX=Math.max(120,(img?s.width*sizeOpt/100:font.widthOfTextAtSize(text,sizeOpt))*1.5),stepY=stepX*0.7;
+            for(var yy=-s.height*0.1;yy<s.height*1.1;yy+=stepY)for(var xx=-s.width*0.1;xx<s.width*1.1;xx+=stepX)stamp(xx,yy);
+          }else stamp(s.width/2,s.height/2);
+        });
+        return doc.save();
+      });
+    });
+  }).then(function(bytes){
+    addResult(new Blob([bytes],{type:"application/pdf"}),baseName(f.name)+"-marca.pdf",pagesText?"páginas "+pagesText:"todas as páginas");
+    setToolStatus("Pronto. A marca fica desenhada por cima do conteúdo (não é uma camada removível).");
+  });
+}
+/* --- layout de impressão --- */
+function runPrintLayout(files){
+  var f=files[0],mode=$("optPlMode").value,per=+$("optPlPer").value||1,sheet=$("optPlSheet").value;
+  var orient=$("optPlOrient").value,mar=(+$("optPlMargin").value||0)*PT_MM,gap=(+$("optPlGap").value||0)*PT_MM;
+  var gut=(+$("optPlGutter").value||0)*PT_MM,border=$("optPlBorder").checked,marks=$("optPlMarks").checked;
+  var sz=sheetSizePt(sheet,$("optPlW").value,$("optPlH").value),sw=Math.min(sz[0],sz[1]),sh=Math.max(sz[0],sz[1]);
+  return fileBytes(f).then(function(bytes){
+    return PDFLib.PDFDocument.load(bytes,{ignoreEncryption:false}).then(function(src){
+      return PDFLib.PDFDocument.create().then(function(out){
+        var srcPages=src.getPages(),n=srcPages.length;
+        return out.embedPages(srcPages).then(function(emb){
+          var cols,rows,order=[];
+          if(mode==="booklet"){
+            cols=2;rows=1;var N=Math.ceil(n/4)*4;
+            for(var k=0;k<N/4;k++){order.push([N-1-2*k,2*k]);order.push([2*k+1,N-2-2*k])}
+            order=order.map(function(p){return p.map(function(i){return i<n?i:-1})});
+          }else{
+            var g={1:[1,1],2:[2,1],4:[2,2],6:[3,2],8:[4,2],9:[3,3],12:[4,3],16:[4,4]}[per]||[1,1];
+            cols=g[0];rows=g[1];
+            for(var i=0;i<n;i+=per){var grp=[];for(var j=0;j<per;j++)grp.push(i+j<n?i+j:-1);order.push(grp)}
+          }
+          var landscape=orient==="landscape"||(orient==="auto"&&cols>rows);
+          var PW=landscape?sh:sw,PH=landscape?sw:sh;
+          order.forEach(function(grp,si){
+            var page=out.addPage([PW,PH]);
+            var left=mar+((si%2===0)?gut:0),right=mar+((si%2===1)?gut:0);
+            var cw=(PW-left-right-(cols-1)*gap)/cols,ch=(PH-2*mar-(rows-1)*gap)/rows;
+            grp.forEach(function(idx,k){
+              var c=k%cols,r=Math.floor(k/cols),x0=left+c*(cw+gap),y0=PH-mar-(r+1)*ch-r*gap;
+              if(border)page.drawRectangle({x:x0,y:y0,width:cw,height:ch,borderColor:PDFLib.rgb(0.6,0.6,0.6),borderWidth:0.5});
+              if(idx<0)return;
+              var e=emb[idx],pw=e.width,ph=e.height,s=Math.min(cw/pw,ch/ph);
+              page.drawPage(e,{x:x0+(cw-pw*s)/2,y:y0+(ch-ph*s)/2,xScale:s,yScale:s});
+            });
+            if(marks&&mode==="booklet"){
+              page.drawLine({start:{x:PW/2,y:PH-mar/2},end:{x:PW/2,y:PH-mar/4},thickness:0.5,color:PDFLib.rgb(0.4,0.4,0.4)});
+              page.drawLine({start:{x:PW/2,y:mar/4},end:{x:PW/2,y:mar/2},thickness:0.5,color:PDFLib.rgb(0.4,0.4,0.4)});
+            }
+          });
+          return out.save().then(function(b){return {bytes:b,sheets:order.length,n:n}});
+        });
+      });
+    });
+  }).then(function(r){
+    addResult(new Blob([r.bytes],{type:"application/pdf"}),baseName(f.name)+(mode==="booklet"?"-livreto":"-impressao")+".pdf",r.sheets+" folha(s)");
+    setToolStatus(mode==="booklet"
+      ?"Pronto: "+r.sheets+" lados de folha. Imprima frente e verso (virando na borda curta), dobre ao meio e grampeie."
+      :"Pronto: "+r.n+" página(s) em "+r.sheets+" folha(s). Na impressora, escolha tamanho real (100%), não 'ajustar à página'.");
+  });
+}
 function runTool(id,files){
   var base=baseName(files[0].name);
+  if(id==="docxpdf")return Promise.resolve().then(function(){return runDocxPdf(files)});
+  if(id==="scanpdf")return runScanPdf(files);
+  if(id==="watermark")return Promise.resolve().then(function(){return runWatermark(files)});
+  if(id==="printlayout")return runPrintLayout(files);
   if(id==="merge"&&files.some(isDocxFile))return runMergeMixed(files);
   if(id==="split"&&isDocxFile(files[0]))return runSplitDocx(files[0]);
   if(id==="compress"&&isDocxFile(files[0]))return runCompressDocx(files[0]);
@@ -9660,4 +10027,13 @@ $("sampleBtn").addEventListener("click",function(){
   updateStats(state.statsExtra);
   setStatus("Exemplo carregado. Agora solte um PDF seu na caixa acima para converter de verdade.");
 });
+/* abre uma ferramenta direto pelo endereço: index.html?abrir=reader */
+(function(){
+  var m=/[?&]abrir=([\w-]+)/.exec(location.search);
+  if(!m)return;
+  setTimeout(function(){
+    var b=document.querySelector('[data-tool-id="'+m[1]+'"]');
+    if(b)b.click();
+  },400);
+})();
 })();
