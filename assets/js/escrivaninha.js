@@ -4548,7 +4548,7 @@ function runEditSave(files){
    ODT, PAGES, HTML/HTM, CSV, XML,
    LST, CBZ, CBR, CBT e CB7, tudo no navegador. Os limites de cada formato
    ficam declarados no painel (renderToolOpts) e nas mensagens de erro. */
-var readerState={book:null,idx:0,font:100,urls:[],tab:"info",comments:[],notes:[],todos:[],selection:"",voiceList:[],voiceAdvance:false,voice:{playing:false,paused:false,chunks:[],pos:0}};
+var readerState={book:null,idx:0,bookMode:false,font:100,urls:[],tab:"info",comments:[],notes:[],todos:[],selection:"",voiceList:[],voiceAdvance:false,voice:{playing:false,paused:false,chunks:[],pos:0}};
 function readerExt(name){
   var m=/\.([a-z0-9]+)$/i.exec(name||"");
   return m?m[1].toLowerCase():"";
@@ -4727,8 +4727,8 @@ document.addEventListener("keydown",function(e){
   var tag=(e.target&&e.target.tagName)||"";
   if(e.key==="Escape"&&!document.fullscreenElement){setReaderFull(false);return}
   if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
-  if(e.key==="ArrowRight"||e.key==="PageDown"&&e.target===document.body){if(e.key==="ArrowRight")showReaderChapter(readerState.idx+1)}
-  else if(e.key==="ArrowLeft")showReaderChapter(readerState.idx-1);
+  if(e.key==="ArrowRight"||e.key==="PageDown"&&e.target===document.body){if(e.key==="ArrowRight")readerStep(1)}
+  else if(e.key==="ArrowLeft")readerStep(-1);
 });
 function renderReader(){
   var book=readerState.book,area=$("orgArea");
@@ -4747,6 +4747,7 @@ function renderReader(){
     '<button type="button" class="btn" id="readerFontDown" aria-label="Diminuir letra">A−</button>'+
     '<button type="button" class="btn" id="readerFontUp" aria-label="Aumentar letra">A+</button>'+
     '<button type="button" class="btn primary" id="readerFocus" aria-pressed="false">Ampliar</button>'+
+    '<button type="button" class="btn" id="readerBook" aria-pressed="false" title="Duas páginas lado a lado">Modo livro</button>'+
     '<button type="button" class="btn" id="readerFs" title="Usa a tela cheia do navegador">Tela cheia</button>'+
     '<button type="button" class="btn" id="readerVoiceBtn">Voz</button>'+
     '<button type="button" class="btn" id="readerPanelBtn">Painel</button>'+
@@ -4810,8 +4811,12 @@ function renderReader(){
     '<ul class="reader-list" id="noteList"></ul></section>'+
     '</aside></div></div>';
 
-  $("readerPrev").onclick=function(){showReaderChapter(readerState.idx-1)};
-  $("readerNext").onclick=function(){showReaderChapter(readerState.idx+1)};
+  $("readerPrev").onclick=function(){readerStep(-1)};
+  $("readerNext").onclick=function(){readerStep(1)};
+  $("readerBook").onclick=function(){
+    readerState.bookMode=!readerState.bookMode;
+    if(readerState.bookMode)readerState.idx=readerState.idx-(readerState.idx%2);
+    showReaderChapter(readerState.idx)};
   $("readerToc").onchange=function(){showReaderChapter(parseInt(this.value,10)||0)};
   $("readerFontDown").onclick=function(){
     readerState.font=Math.max(70,readerState.font-10);applyReaderFont()};
@@ -5166,9 +5171,41 @@ function applyReaderFont(){
   var c=$("readerContent");
   if(c)c.style.fontSize=readerState.font+"%";
 }
+function readerStep(dir){showReaderChapter(readerState.idx+dir*(readerState.bookMode?2:1))}
+function fillBookPage(el,ch,wanted){
+  if(!ch){el.innerHTML="";el.classList.add("empty");return}
+  el.classList.remove("empty");
+  if(ch.html!=null){el.innerHTML=ch.html;return}
+  el.innerHTML='<p class="tool-status">Decodificando…</p>';
+  ch.load().then(function(html){ch.html=html;if(readerState.idx===wanted)el.innerHTML=html})
+    .catch(function(){el.innerHTML='<p class="tool-status">Não foi possível abrir esta página.</p>'});
+}
+function showReaderBook(i){
+  var book=readerState.book,n=book.chapters.length;
+  readerState.idx=Math.max(0,Math.min(n-1,i-(i%2)));
+  var a=readerState.idx,content=$("readerContent");
+  content.classList.add("book");content.scrollTop=0;
+  content.innerHTML='<div class="bk-page" id="bkL"></div><div class="bk-page" id="bkR"></div>';
+  fillBookPage($("bkL"),book.chapters[a],a);
+  fillBookPage($("bkR"),book.chapters[a+1],a);
+  $("readerToc").value=String(a);
+  $("readerPrev").disabled=a===0;
+  $("readerNext").disabled=a+2>=n;
+  $("readerPos").textContent=(a+1)+(a+1<n?"-"+(a+2):"")+"/"+n;
+  $("readerBook").setAttribute("aria-pressed","true");
+  applyReaderFont();updateReaderInfo();
+}
 function showReaderChapter(i){
   var book=readerState.book;
   if(!book||!book.chapters.length)return;
+  var bb=$("readerBook");
+  if(readerState.bookMode){
+    if(readerState.voice.playing&&!readerState.voiceAdvance)
+      stopReaderVoice("Leitura em voz alta parada ao trocar de página.");
+    showReaderBook(i);return;
+  }
+  if(bb)bb.setAttribute("aria-pressed","false");
+  $("readerContent").classList.remove("book");
   if(readerState.voice.playing&&!readerState.voiceAdvance)
     stopReaderVoice("Leitura em voz alta parada ao trocar de capítulo/página.");
   readerState.idx=Math.max(0,Math.min(book.chapters.length-1,i));
