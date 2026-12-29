@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
-<title>Escrivaninha — documentos no navegador</title>
+<title>Escrivaninha: documentos no navegador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -38,7 +38,7 @@
       <div class="hub">
         <div class="hub-copy">
           <h1>Converter, editar, ler e formatar, sem sair desta mesa.</h1>
-          <p class="lede">Ferramentas de documento para o estudo e a pesquisa: PDF e DOCX viram Markdown conferível lado a lado, imagem vira texto, páginas se juntam e se organizam, o livro abre para ler e o texto sai formatado. Tudo roda no seu aparelho.</p>
+          <p class="lede">Ferramentas para quem estuda e pesquisa. Dá para converter PDF e Word, tirar texto de imagem, juntar e organizar páginas, ler e-books e formatar trabalhos. Seus arquivos não saem do seu aparelho.</p>
         </div>
         <ul class="hub-grid" aria-label="Tópicos">
           <li><a class="hub-card c-doc" href="#converterCard"><span class="hc-ic" aria-hidden="true">PDF</span><strong>Documentos</strong><span>Converter, juntar, dividir, assinar, marca d'água, layout de impressão</span></a></li>
@@ -64,7 +64,7 @@
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
               </div>
               <h2 id="dropTitle">Solte um PDF aqui</h2>
-              <p id="dropSub">ou clique para escolher — seu arquivo fica no seu aparelho</p>
+              <p id="dropSub">ou clique para escolher. O arquivo fica no seu aparelho</p>
               <span class="btn primary" id="chooseBtn">Escolher PDF</span>
             </div>
             <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
@@ -125,7 +125,7 @@
         <div class="progress" id="progress"><i id="progressBar"></i></div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
         <div class="banner" id="scanBanner">
-          <p><strong>Este PDF parece escaneado</strong> — quase não há texto selecionável nele. O OCR lê as páginas como imagem e extrai o texto.</p>
+          <p><strong>Este PDF parece escaneado.</strong> Quase não tem texto para selecionar. O OCR lê as páginas como imagem e tira o texto delas.</p>
           <button class="btn primary" id="toOcrBtn">Converter com OCR</button>
         </div>
 
@@ -148,7 +148,7 @@
 
         <div class="images-strip" id="imagesStrip">
           <h3 id="imagesTitle">Imagens extraídas</h3>
-          <p>Elas vão separadas do texto: no .zip, ficam numa pasta <span class="mono">images/</span> e o Markdown aponta para elas. Assim o .md continua leve para mandar para uma IA — ela só abre a imagem se precisar.</p>
+          <p>As imagens ficam separadas do texto, numa pasta <span class="mono">images/</span> dentro do .zip, e o Markdown aponta para elas. Assim o .md continua leve.</p>
           <div class="thumbs" id="thumbs"></div>
         </div>
       </div>
@@ -157,7 +157,7 @@
     <section class="block" id="formulas">
       <div class="sec-head">
         <h2>Editor visual de fórmulas</h2>
-        <p>Escolha um modelo, preencha os campos como escreveria no papel e confira a prévia grande. O código LaTeX fica escondido no fim, só para copiar ou baixar — você não precisa digitar comando nenhum para o uso comum. Nada sai do seu aparelho; a prévia usa a biblioteca KaTeX carregada por CDN e, sem rede, mostra o código legível no lugar.</p>
+        <p>Escolha um modelo e preencha os campos como escreveria no papel. Não precisa saber LaTeX. O código fica no fim da página, para copiar ou baixar. Sem internet, a prévia mostra o código no lugar da fórmula.</p>
       </div>
 
       <div class="card latex-card">
@@ -188,7 +188,7 @@
           <textarea id="latexInput" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"
             aria-describedby="latexHint"
             placeholder="O código da fórmula aparece aqui."></textarea>
-          <p class="latex-hint" id="latexHint">Editar aqui troca a fórmula pelo código colado, sem passar pelos campos guiados. Voltar a mexer num campo guiado remonta a fórmula pelo modelo. O .tex baixado é um documento mínimo compilável (article + amsmath) com a fórmula em destaque.</p>
+          <p class="latex-hint" id="latexHint">O que você editar aqui substitui a fórmula. Se mexer de novo nos campos acima, ela volta a ser montada pelo modelo. O .tex baixado já compila sozinho.</p>
         </details>
       </div>
     </section>
@@ -196,7 +196,7 @@
     <section class="block" id="tabelas">
       <div class="sec-head">
         <h2>Gerador visual de tabelas APA/LaTeX</h2>
-        <p>Monte clicando e digitando nas células, ou cole dados de planilha. A prévia segue o estilo APA 7: título acima, sem linhas verticais, só as horizontais principais e nota abaixo. O código LaTeX (booktabs) e o Markdown ficam escondidos no fim, só para copiar ou baixar.</p>
+        <p>Digite nas células ou cole os dados de uma planilha. A prévia segue a APA 7, com título acima, nota abaixo e sem linhas verticais. O código em LaTeX e em Markdown fica no fim, para copiar ou baixar.</p>
       </div>
       <div class="card latex-card table-card">
         <p class="mini-label">Sua tabela</p>
@@ -223,7 +223,7 @@
         </div>
 
         <h3 class="latex-step">2 · Células</h3>
-        <p class="latex-hint">A primeira linha é o cabeçalho. Digite direto nas células; a prévia muda na hora.</p>
+        <p class="latex-hint">A primeira linha é o cabeçalho.</p>
         <div class="table-grid-wrap"><div id="tableGrid" role="group" aria-label="Células da tabela"></div></div>
         <div class="tool-actions">
           <button class="btn" id="tableAddRow" type="button">＋ Linha</button>
@@ -253,7 +253,7 @@
           <textarea id="tableLatexOut" rows="10" readonly spellcheck="false"></textarea>
           <label class="mini-label" for="tableMdOut">Markdown</label>
           <textarea id="tableMdOut" rows="8" readonly spellcheck="false"></textarea>
-          <p class="latex-hint">No LaTeX, o pacote booktabs precisa estar no preâmbulo: <span class="mono">\usepackage{booktabs}</span>. O .tex baixado já é um documento mínimo compilável com ele.</p>
+          <p class="latex-hint">No LaTeX, coloque <span class="mono">\usepackage{booktabs}</span> no preâmbulo. O .tex baixado já vem com ele.</p>
         </details>
       </div>
     </section>
@@ -261,14 +261,14 @@
     <section class="block" id="ferramentas">
       <div class="sec-head">
         <h2>Caixa de ferramentas</h2>
-        <p>PDF e DOCX (Word atual; .doc antigo precisa ser salvo como .docx antes), mais o leitor de e-books e documentos. Tudo roda no seu navegador — nenhum arquivo é enviado para servidor, exceto o código DOI quando você pede uma referência por ele.</p>
+        <p>Para PDF e Word (.docx), mais o leitor de e-books e documentos. Se o seu arquivo for .doc, salve como .docx antes. Nenhum arquivo é enviado para servidor. Só o código DOI é consultado na internet, quando você pede uma referência.</p>
       </div>
       <div class="tool-search">
-        <input type="search" id="toolSearch" placeholder="Buscar ferramenta — ex.: juntar, assinar, epub, referência, fórmula, tabela…" aria-label="Buscar ferramenta">
+        <input type="search" id="toolSearch" placeholder="Buscar ferramenta. Ex.: juntar, assinar, epub, referência, fórmula, tabela…" aria-label="Buscar ferramenta">
         <span id="toolSearchCount"></span>
       </div>
       <div id="toolGrid"></div>
-      <p class="check-note"><strong>Conferido com arquivos de teste:</strong> conversão PDF/DOCX para Markdown e OCR em artigo e foto de tela; juntar, dividir, comprimir, organizar, editar, assinar e comparar em PDF/DOCX; formatação nos manuais com referência por DOI; e o leitor abrindo PDF por página/capítulo, Markdown, DOCX/DOC, CSS, SVG, EPUB, MOBI, AZW3, DjVu (livro de 71 páginas, livro colorido de 62 e página gigante, com imagem e texto decodificados), FB2, TXT, RTF, ODT, PAGES novo pelo conteúdo interno (também sem prévia, com Index.zip e em pasta), HTML, CSV, XML, LST e quadrinhos. Livro com DRM (EPUB de loja/LCP, MOBI/AZW3 da Amazon, KFX) e PAGES com senha são detectados e explicados — DRM não é removido aqui. Mesmo assim, confira o primeiro resultado no seu arquivo de verdade antes de enviar para alguém.</p>
+      <p class="check-note">Confira sempre o resultado antes de enviar para alguém. Livro com DRM e arquivo PAGES com senha não abrem.</p>
 
       <div class="tool-panel" id="toolPanel">
         <h3 id="toolTitle"></h3>
@@ -295,7 +295,7 @@
     <section class="block" id="formatacao">
       <div class="sec-head">
         <h2>Formatar texto e referências</h2>
-        <p>Cole o texto, escolha o <strong>tipo de texto</strong> e o <strong>manual de formatação</strong>, ajuste a página e as referências, confira na folha ao lado e exporte em DOCX, PDF, Markdown ou HTML. Sem revista-alvo, o padrão é <strong>APA 7</strong>; para revista específica, escolha “Revista / manual próprio” e confira as normas nas instruções oficiais dela — esta página não substitui a fonte oficial.</p>
+        <p>Cole o texto, escolha o <strong>tipo de texto</strong> e o <strong>manual de formatação</strong>, confira na folha ao lado e baixe em DOCX, PDF, Markdown ou HTML. O padrão é <strong>APA 7</strong>. Se for para uma revista, escolha “Revista / manual próprio” e siga as normas do site dela.</p>
       </div>
 
       <div class="card fmt-card">
@@ -318,7 +318,7 @@
                   <option value="vancouver">Vancouver</option>
                   <option value="chicago">Chicago autor-data</option>
                   <option value="mla">MLA 9</option>
-                  <option value="revista">Revista / manual próprio — conferir normas oficiais</option>
+                  <option value="revista">Revista / manual próprio (conferir normas)</option>
                 </select></label>
             </div>
             <div id="fmtJournalBox" hidden>
@@ -334,7 +334,7 @@
                     <option value="mla">MLA 9</option>
                   </select></label>
               </div>
-              <p class="tool-status">Confira fonte, margens, espaçamento, limite de palavras e estilo de referência nas instruções oficiais da revista e ajuste os campos de página abaixo. O que você ajustar aqui é o que sai na exportação.</p>
+              <p class="tool-status">Veja nas instruções da revista a fonte, as margens, o espaçamento, o limite de palavras e o estilo de referência, e ajuste nos campos abaixo.</p>
             </div>
 
             <h3 class="fmt-h">Página</h3>
@@ -437,10 +437,10 @@
                   <button type="button" class="btn" data-ed="colDel">− coluna</button>
                 </div>
                 <div class="ed-page" id="edBody" contenteditable="true" spellcheck="true" lang="pt-BR" aria-label="Página do documento"></div>
-                <p class="latex-hint">Use os botões <b>+ Tabela</b>, <b>+ Fórmula</b>, <b>+ Figura</b> e <b>+ Gráfico</b> acima para colocar cada item onde o cursor está. Dê duplo clique numa fórmula ou nota para editar. A numeração (Tabela 1, Figura 2, equação (3)), o sumário e as referências cruzadas se atualizam sozinhos.</p>
+                <p class="latex-hint">Use os botões <b>+ Tabela</b>, <b>+ Fórmula</b>, <b>+ Figura</b> e <b>+ Gráfico</b> acima para colocar cada item onde o cursor está. Dê duplo clique numa fórmula ou nota para editar. A numeração, o sumário e as referências cruzadas se atualizam sozinhos.</p>
               </div>
               <details class="faq" style="margin:4px 0 8px">
-                <summary>Texto bruto (colar ou conferir) — avançado</summary>
+                <summary>Texto bruto (avançado)</summary>
                 <label>Corpo do texto
                   <textarea id="fmtBody" rows="12" placeholder="Cole o texto aqui. Use # para título de seção, ## para subtítulo, **negrito**, *itálico*, - para lista e &gt; para citação longa. Parágrafo novo = linha em branco."></textarea></label>
               </details>
@@ -462,9 +462,9 @@
               <button class="btn" id="refFileBtn" type="button">Enviar arquivo com DOIs/referências…</button>
               <input type="file" id="refFileInput" accept=".txt,.md,.markdown,.bib,.ris,.csv,.pdf,.docx" multiple hidden>
             </div>
-            <p class="tool-status">A busca consulta o Crossref (e o DataCite, se precisar) e a fonte fica indicada em cada referência. Se não der para buscar — sem internet, DOI errado ou fora dessas bases — a referência entra marcada <strong>não verificada</strong>, na lista e na exportação, para você completar e conferir. Arquivo aceito: .txt, .md, .bib, .ris, .csv, PDF e DOCX com DOIs dentro.</p>
+            <p class="tool-status">Os dados vêm do Crossref e do DataCite. Quando o DOI não é encontrado, a referência entra como <strong>não verificada</strong>, para você completar. Aceita .txt, .md, .bib, .ris, .csv, PDF e DOCX com DOIs dentro.</p>
             <div class="fmt-fields">
-              <label>Referências coladas (uma por parágrafo — a página ordena e ajusta ao manual)
+              <label>Referências coladas (uma por parágrafo, a ordem é ajustada ao manual)
                 <textarea id="fmtRefsRaw" rows="5" placeholder="Silva, J. A. (2020). Título do artigo. Revista Exemplo, 10(2), 100–120. https://doi.org/10.0000/exemplo"></textarea></label>
             </div>
             <details class="faq" style="margin-top:12px">
@@ -518,7 +518,7 @@
               <button class="btn" id="fmtCopy" type="button">Copiar texto</button>
             </div>
             <h3 class="fmt-h">LaTeX</h3>
-            <p class="latex-hint">O texto, as referências, as tabelas, as fórmulas e as figuras acima saem como um documento LaTeX pronto para compilar (pdfLaTeX).</p>
+            <p class="latex-hint">Tudo o que está na página sai num documento LaTeX pronto para compilar (pdfLaTeX).</p>
             <div class="tool-actions">
               <button class="btn primary" id="fmtTex" type="button">Baixar LaTeX (.tex)</button>
               <button class="btn" id="fmtTexCopy" type="button">Copiar LaTeX</button>
@@ -544,24 +544,24 @@
     <section class="block" id="como-funciona">
       <div class="sec-head">
         <h2>Como a conversão trabalha</h2>
-        <p>O original fica aberto ao lado do resultado, como duas folhas na mesa: dá para conferir, corrigir e só então baixar.</p>
+        <p>O original fica aberto ao lado do resultado, para você conferir e corrigir antes de baixar.</p>
       </div>
       <div class="flow">
         <div class="step"><span class="num">1</span><h3>Solte o arquivo</h3><p>PDF na aba de conversão, ou PDF/JPG/PNG na aba OCR. Nada sai do seu aparelho.</p></div>
-        <div class="step"><span class="num">2</span><h3>Confira lado a lado</h3><p>Títulos pelo tamanho da fonte, parágrafos juntados, colunas na ordem certa, marcador por página e imagens em arquivos separados. O texto é editável antes de baixar.</p></div>
-        <div class="step"><span class="num">3</span><h3>Copie ou baixe</h3><p>Cole o Markdown onde for usar, ou baixe o .md — com imagens, o .zip leva a pasta junto.</p></div>
+        <div class="step"><span class="num">2</span><h3>Confira lado a lado</h3><p>Os títulos, os parágrafos e as colunas já vêm organizados, com as páginas marcadas. Dá para editar o texto antes de baixar.</p></div>
+        <div class="step"><span class="num">3</span><h3>Copie ou baixe</h3><p>Cole o Markdown onde for usar ou baixe o .md. Se tiver imagens, baixe o .zip.</p></div>
       </div>
     </section>
 
     <section class="block" id="ocr-info">
       <div class="sec-head">
         <h2>OCR: escaneado, foto e print</h2>
-        <p>Na aba OCR, PDF escaneado, JPG e PNG viram texto pronto para copiar ou baixar em .md ou .txt. O reconhecimento roda no navegador; na primeira vez, ele baixa o modelo do idioma.</p>
+        <p>Na aba OCR, PDF escaneado, JPG e PNG viram texto para copiar ou baixar. Na primeira vez, a página baixa o idioma e demora um pouco mais.</p>
       </div>
       <div class="spec">
         <div>
-          <p class="sub" style="margin-bottom:14px">Cada página é lida em alta resolução (cerca de 300 DPI) e tratada antes do reconhecimento, para artigo de duas colunas sair na ordem certa, com os parágrafos juntados. Com a <strong>leitura reforçada</strong> ligada (o padrão), foto e print são lidos de dois jeitos — normal e com nitidez forte, endireitando se estiver torto — e a página fica com a leitura mais confiável, descartando fragmento de ícone e consertando link quebrado. Demora mais; desligue se quiser velocidade.</p>
-          <p class="sub">Print direto da tela lê muito melhor que foto da tela — e recortar só a parte do texto ajuda mais que qualquer tratamento. Confira sempre o resultado: OCR erra acento, número e palavra parecida.</p>
+          <p class="sub" style="margin-bottom:14px">Artigo em duas colunas sai na ordem certa, com os parágrafos juntos. Com a <strong>leitura reforçada</strong> ligada, foto e print são lidos duas vezes e fica o melhor resultado. Demora mais, então desligue se estiver com pressa.</p>
+          <p class="sub">Print da tela funciona bem melhor que foto da tela, e recortar só a parte do texto ajuda muito. Confira sempre, porque o OCR erra acento, número e palavra parecida.</p>
         </div>
         <table>
           <tr><th scope="col">Item</th><th scope="col">Como fica</th></tr>
@@ -580,48 +580,48 @@
       <div class="spec">
         <table>
           <tr><th scope="col">Situação</th><th scope="col">O que resolve aqui</th></tr>
-          <tr><td>Artigo para mandar para uma IA</td><td>Markdown leve, com imagens separadas e marcador de página para conferir citação.</td></tr>
+          <tr><td>Artigo em Markdown</td><td>Markdown leve, com imagens separadas e marcador de página para conferir citação.</td></tr>
           <tr><td>Capítulo, slide e apostila</td><td>Texto editável e buscável para resumir, marcar e revisar.</td></tr>
           <tr><td>Documento sensível</td><td>Conversão, edição e leitura no aparelho, sem upload e sem conta.</td></tr>
           <tr><td>Texto para entregar</td><td>Formatação por manual, referência pelo DOI e exportação em DOCX/PDF.</td></tr>
         </table>
-        <p class="sub">A ideia é a de uma escrivaninha: cada ferramenta no seu lugar, o documento aberto na frente e nada indo para a nuvem sem você pedir.</p>
+        <p class="sub">As ferramentas da rotina de estudo num lugar só, sem precisar de conta.</p>
       </div>
     </section>
 
     <section class="block" id="faq">
       <div class="sec-head">
         <h2>Limites e perguntas</h2>
-        <p>O que cada ferramenta faz, o que ela não faz e onde conferir antes de confiar.</p>
+        <p>O que cada ferramenta faz e o que ela ainda não faz.</p>
       </div>
       <details class="faq"><summary>O arquivo é enviado para algum servidor?</summary>
-        <p>Não. A conversão e o OCR rodam no seu navegador. A única coisa baixada da internet são as bibliotecas da página e, no OCR, o modelo do idioma na primeira utilização. Seu PDF, JPG ou PNG não sai do aparelho.</p></details>
+        <p>Não. Tudo roda no seu navegador. A página só baixa da internet o que ela precisa para funcionar, como o idioma do OCR.</p></details>
       <details class="faq"><summary>Funciona com artigo em duas colunas?</summary>
-        <p>Sim: quando a página tem duas colunas, a leitura segue a coluna da esquerda inteira e depois a da direita, com título e resumo de largura total na frente. Mesmo assim, confira trechos críticos no original ao lado.</p></details>
+        <p>Funciona. A coluna da esquerda é lida inteira e depois a da direita, com o título e o resumo antes. Confira no original os trechos que for citar.</p></details>
       <details class="faq"><summary>E tabelas e fórmulas?</summary>
-        <p>Tabelas simples, com colunas bem separadas, viram tabela Markdown. Tabelas complexas e fórmulas podem sair como texto corrido — nesses casos, a imagem da página ou da figura extraída é a referência segura. Confira números sempre no original. Para montar ou corrigir uma fórmula, use o <a href="#formulas">editor visual de fórmulas</a> aqui da frente: escolha o modelo, preencha os campos como no papel, confira a prévia grande e copie com ou sem $$…$$ ou baixe o .tex — o código fica escondido, só para copiar/exportar. A prévia usa a biblioteca KaTeX por CDN; sem rede, ela mostra o código LaTeX legível e copiar/baixar continuam funcionando.</p></details>
+        <p>Tabela simples, com as colunas bem separadas, continua tabela. Tabela complexa e fórmula podem sair como texto corrido, então confira os números no original. Para montar ou corrigir uma fórmula, use o <a href="#formulas">editor visual de fórmulas</a>.</p></details>
       <details class="faq"><summary>Por que baixar .zip em vez de só .md?</summary>
-        <p>Porque as imagens vão em arquivos separados, numa pasta <span class="mono">images/</span>. O .md fica leve (só texto e links para as imagens) e quem recebe só abre a imagem se precisar dela. Baixando só o .md, os links de imagem apontam para arquivos que não foram junto.</p></details>
+        <p>Porque as imagens ficam em arquivos separados, na pasta <span class="mono">images/</span>. Se baixar só o .md, o texto vem completo, mas as imagens não aparecem.</p></details>
       <details class="faq"><summary>DOCX para Markdown preserva o quê?</summary>
-        <p>Preserva a estrutura do corpo do Word atual (.docx): títulos, parágrafos, negrito/itálico, listas, links, tabelas, citações, notas de rodapé/fim e imagens separadas para baixar em .zip. Fonte, cor, margens e paginação não vão para o Markdown. Equações, caixas de texto/formas, comentários, cabeçalho/rodapé e células mescladas são declarados como perda/simplificação no painel do original e, se a opção estiver ligada, no fim do resultado. Arquivo .doc antigo não abre: salve como .docx antes.</p></details>
+        <p>Títulos, parágrafos, negrito, itálico, listas, links, tabelas, citações, notas e imagens. Fonte, cor, margens e paginação não vão. Equações, caixas de texto, comentários, cabeçalho, rodapé e células mescladas podem se perder ou sair simplificados, e a página avisa quando isso acontece. Se o arquivo for .doc, salve como .docx antes.</p></details>
       <details class="faq"><summary>O OCR acerta sempre?</summary>
-        <p>Não. OCR confunde letras parecidas, perde acento e pode trocar números. Foto torta, escura ou borrada piora bastante: fotografe reto, com boa luz e a página inteira no quadro. A leitura reforçada (ligada por padrão) lê foto e print duas vezes, com nitidez forte na segunda, endireita imagem torta e fica com a leitura mais confiável — mas não faz milagre em foto de tela com brilho: print direto da tela, recortado na parte do texto, sai muito melhor. Se o texto saiu embaralhado, confira também o idioma (português + inglês é o padrão); a leitura “Print / texto espalhado” só vale quando a automática mistura a ordem dos blocos. A confiança média aparece junto do resultado: abaixo de 78%, confira palavra por palavra. Revise antes de citar qualquer trecho.</p></details>
+        <p>Não. Ele confunde letras parecidas, perde acento e pode trocar números. Para ajudar, fotografe reto, com boa luz e a página inteira no quadro. Se for texto da tela, tire um print em vez de uma foto. Se o resultado sair embaralhado, confira o idioma ou tente “Print / texto espalhado”. A confiança média aparece junto do texto. Abaixo de 78%, confira palavra por palavra.</p></details>
       <details class="faq"><summary>PDF com senha funciona?</summary>
-        <p>Na conversão para Markdown e no OCR, se o PDF pedir senha de abertura, a página pergunta e tenta abrir com ela, sem enviar a senha para lugar nenhum. Nas outras ferramentas (juntar, dividir, rodar etc.), PDF com senha pode não abrir — remova a senha antes.</p></details>
+        <p>Na conversão para Markdown e no OCR, sim. A página pede a senha e não a envia para lugar nenhum. Nas outras ferramentas pode não abrir, então remova a senha antes.</p></details>
       <details class="faq"><summary>Comprimir sempre diminui o arquivo?</summary>
-        <p>Não. A compressão leve só reorganiza a estrutura interna e pode reduzir pouco ou nada num PDF já otimizado. A compressão forte transforma cada página em imagem e costuma reduzir muito em PDF escaneado, mas o texto deixa de ser selecionável — e, em PDF que já é texto leve, ela pode até aumentar o arquivo. A página mostra o antes e o depois para você decidir.</p></details>
+        <p>Nem sempre. A leve mantém o texto selecionável, mas pode reduzir pouco. A forte transforma cada página em imagem e funciona bem com PDF escaneado, só que o texto deixa de ser selecionável. Em PDF que já é leve, ela pode até aumentar o tamanho. A página mostra o antes e o depois.</p></details>
       <details class="faq"><summary>As ferramentas enviam meu arquivo para algum servidor?</summary>
-        <p>Não. Juntar, dividir, comprimir, rodar, organizar, editar, assinar, comparar e formatar rodam no seu navegador. A única exceção é a referência pelo DOI: o código DOI (só ele) é consultado no Crossref/DataCite para buscar autor, título e revista. Arquivos muito grandes dependem da memória do aparelho e podem ficar lentos no celular.</p></details>
+        <p>Também não. Só a referência pelo DOI consulta a internet, e o que vai é o código DOI, para buscar autor, título e revista. Arquivo muito grande pode ficar lento no celular.</p></details>
       <details class="faq"><summary>Editar texto dentro do PDF apaga o texto antigo de verdade?</summary>
-        <p>Não apaga: cobre e escreve por cima. Na ferramenta <strong>Editar PDF</strong>, você clica num trecho, altera, e o arquivo salvo cobre o trecho antigo de branco e escreve o novo em fonte padrão parecida — a fonte embutida original não é reutilizada, e o texto antigo pode continuar dentro do arquivo (dá para recuperar copiando). O mesmo vale para imagem trocada ou apagada: fica coberta. Para documento que vai para fora, confira o resultado e não use isso para esconder dado sensível. PDF escaneado não tem texto clicável: passe pelo OCR antes, ou escreva por cima no modo Escrever/Desenhar. Links, esses sim, entram de verdade: a área clicável abre o endereço no leitor de PDF, e link existente pode ser editado ou apagado.</p></details>
+        <p>Não. O <strong>Editar PDF</strong> cobre o trecho de branco e escreve o novo por cima, numa fonte parecida. O texto antigo pode continuar dentro do arquivo e ser recuperado, e o mesmo vale para imagem trocada ou apagada. <strong>Não use isso para esconder dado sensível.</strong> PDF escaneado precisa passar pelo OCR antes. Os links funcionam normalmente e podem ser criados, editados ou apagados.</p></details>
       <details class="faq"><summary>Assinar aqui vale como assinatura digital?</summary>
-        <p>É assinatura visual: a imagem da sua assinatura sobre a página, como assinar no papel e escanear. Não é certificado digital ICP-Brasil, não trava o documento contra edição e pode não ser aceita onde exigem assinatura eletrônica qualificada (gov.br, certificado A1/A3). Para contrato do dia a dia, costuma servir; para órgão público, confira a exigência antes.</p></details>
+        <p>Não. É a imagem da sua assinatura sobre a página, como assinar no papel e escanear. Não é certificado digital ICP-Brasil e não impede que o documento seja editado. Pode não ser aceita onde pedem gov.br ou certificado digital, então confira antes o que é exigido.</p></details>
       <details class="faq"><summary>Por que DOCX não divide/remove “página” igual ao PDF?</summary>
-        <p>Porque DOCX não guarda página fixa: quem pagina é o Word, conforme fonte, margem e impressora. Aqui, “página” de DOCX é o trecho entre quebras de página do próprio documento. Sem quebra de página, divida por títulos ou em partes iguais, e remova por parágrafos. Número de página em DOCX entra como campo automático no rodapé/cabeçalho, igual ao que o Word faz.</p></details>
+        <p>Porque o DOCX não guarda as páginas. É o Word que divide na hora, conforme a fonte e a margem. Aqui, “página” é o trecho entre duas quebras de página. Se o documento não tiver nenhuma, divida por títulos ou em partes iguais e remova por parágrafos.</p></details>
       <details class="faq"><summary>Formatação: APA 7 é sempre o padrão? E revista específica?</summary>
-        <p>Sem revista-alvo nem outro formato pedido, sim: APA 7 é o padrão. Citando uma revista, confira as instruções oficiais dela (fonte, margens, espaçamento, limite de palavras e estilo de referência mudam de revista para revista) e ajuste em “Revista / manual próprio” — esta página não inventa norma de revista sem conferir a fonte. Referência pelo DOI busca os metadados no Crossref/DataCite e indica a fonte em cada uma; quando não dá para buscar, ela entra marcada como não verificada. Metadado de editora também erra: confira autor, ano e título antes de enviar.</p></details>
+        <p>É o padrão, mas dá para trocar. Cada revista tem suas regras, então veja as instruções dela e ajuste em “Revista / manual próprio”. As referências por DOI vêm do Crossref e do DataCite, que também erram. Confira autor, ano e título antes de enviar.</p></details>
       <details class="faq"><summary>O leitor abre qualquer e-book? E livro com DRM?</summary>
-        <p>Abre PDF, Markdown, DOCX, DOC antigo, CSS, SVG, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML/HTM, CSV, XML, LST e quadrinhos CBZ, CBR, CBT e CB7, tudo no navegador. No PDF, o texto é extraído página a página (com sumário interno, vira capítulos simples), com painel, anotações e voz; PDF com senha pede a senha no navegador, e PDF escaneado aparece como imagem da página com aviso para usar OCR. Markdown não executa HTML cru; DOC antigo é extração heurística sem macro e pode pedir salvar como DOCX; CSS não é aplicado; SVG é sanitizado sem script/eventos/links externos. Livro com DRM (comprado na Amazon, por exemplo) não abre — e isso não tem conserto dentro da ferramenta: DRM é justamente a trava que impede ler fora do aplicativo da loja, e removê-la não é algo que esta página faça. O leitor detecta o DRM e avisa; a saída é ler no aplicativo da loja ou baixar a cópia sem DRM quando a loja/editora oferece essa opção na biblioteca. No DjVu, a imagem de cada página e o texto comprimido são decodificados no navegador (motor baixado na primeira vez); no PAGES novo, o texto é lido do conteúdo interno do arquivo, mesmo sem prévia gravada. KFX, o formato atual do Kindle, também é detectado e explicado. Limites que continuam: MOBI/AZW3 com compressão Huff/CDIC, DjVu indireto (páginas em arquivos separados), PAGES com senha e o visual da editora no EPUB simplificado para leitura. A lista completa por formato fica na própria ferramenta, em “Limites de cada formato neste leitor”.</p></details>
+        <p>Quase todos: PDF, Word, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML, Markdown, CSV e quadrinhos (CBZ, CBR, CBT e CB7), entre outros. Livro com DRM, como os comprados na Amazon, e livro em KFX não abrem, e a ferramenta não remove a proteção. Nesse caso, leia no aplicativo da loja ou veja se ela oferece uma cópia sem DRM. A lista completa está no leitor, em “Limites de cada formato”.</p></details>
 
     </section>
   </div>
@@ -630,7 +630,7 @@
 
 <footer>
   <div class="wrap">
-    <span><strong>Escrivaninha</strong> — converter, editar, ler e formatar documentos no navegador, sem upload.</span>
+    <span><strong>Escrivaninha</strong>. Converter, editar, ler e formatar documentos no navegador.</span>
     <span>Confira sempre o resultado no documento original antes de enviar.</span>
   </div>
 </footer>
@@ -638,7 +638,7 @@
 <div class="modal-back" id="pwdBack" role="dialog" aria-modal="true" aria-labelledby="pwdTitle">
   <div class="modal">
     <h3 id="pwdTitle">PDF protegido por senha</h3>
-    <p id="pwdText">Digite a senha de abertura. Ela é usada só aqui, no seu navegador.</p>
+    <p id="pwdText">Digite a senha do PDF. Ela não sai do seu navegador.</p>
     <input type="password" id="pwdInput" autocomplete="off" placeholder="Senha do PDF">
     <div class="row">
       <button class="btn" id="pwdCancel">Cancelar</button>

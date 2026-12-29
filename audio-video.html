@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
-<title>Escrivaninha — áudio e vídeo</title>
+<title>Escrivaninha: áudio e vídeo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight/index.css">
 <link rel="stylesheet" href="assets/css/escrivaninha.css">
@@ -25,7 +25,7 @@
 <main class="wrap img-page av-page">
   <div class="tp-hero">
     <h1 class="tp-title">Áudio e vídeo</h1>
-    <p class="tp-sub">Recorte trechos, diminua o tamanho de um vídeo e transcreva a fala em texto. Tudo roda no seu navegador; o arquivo não é enviado para servidor.</p>
+    <p class="tp-sub">Recorte trechos, diminua vídeos e transcreva a fala. O arquivo não é enviado para servidor.</p>
   </div>
 
   <div class="img-drop" id="avDrop" tabindex="0" role="button">
@@ -63,7 +63,7 @@
       </section>
 
       <section class="img-panel" data-p="shrink" hidden>
-        <p>Reduz resolução e qualidade para o vídeo ocupar menos espaço. O processamento acontece no aparelho e pode demorar em vídeo longo.</p>
+        <p>Reduz a resolução e a qualidade para o vídeo ocupar menos espaço. Vídeo longo pode demorar.</p>
         <label>Altura do vídeo
           <select id="shH"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select></label>
         <label>Compressão <span id="shCrfVal">28</span> (maior = arquivo menor)<input type="range" id="shCrf" min="20" max="38" value="28"></label>
@@ -82,7 +82,7 @@
             <option value="Xenova/whisper-base" selected>Equilibrado (cerca de 75 MB)</option>
             <option value="Xenova/whisper-small">Mais preciso (cerca de 250 MB, mais lento)</option>
           </select></label>
-        <p>O modelo é baixado só quando você clicar em transcrever e fica guardado no navegador. A transcrição roda no aparelho, sem conta e sem envio do áudio.</p>
+        <p>O modelo é baixado na primeira transcrição e fica guardado no navegador. O áudio não é enviado.</p>
         <div class="img-actions"><button type="button" class="btn primary" id="trGo">Transcrever</button><button type="button" class="btn" id="trStop" hidden>Cancelar</button></div>
         <progress id="trProg" max="100" value="0" hidden></progress>
         <p class="img-info" id="trStatus" role="status"></p>

@@ -14,19 +14,19 @@ function setMode(mode){
   $("ocrOptions").hidden=mode!=="ocr";
   if(mode==="pdfmd"){
     $("dropTitle").textContent="Solte um PDF aqui";
-    $("dropSub").textContent="ou clique para escolher — seu arquivo fica no seu aparelho";
+    $("dropSub").textContent="ou clique para escolher. O arquivo fica no seu aparelho";
     $("chooseBtn").textContent="Escolher PDF";
     $("cardFoot").textContent="PDF · sem cadastro · roda no navegador";
     $("fileInput").accept="application/pdf,.pdf";
   }else if(mode==="docxmd"){
     $("dropTitle").textContent="Solte um DOCX aqui";
-    $("dropSub").textContent="Word atual (.docx) — títulos, listas, links e tabelas viram Markdown";
+    $("dropSub").textContent="Word (.docx), com títulos, listas, links e tabelas";
     $("chooseBtn").textContent="Escolher DOCX";
     $("cardFoot").textContent="DOCX · sem cadastro · roda no navegador · .doc antigo: salve como .docx antes";
     $("fileInput").accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   }else{
     $("dropTitle").textContent="Solte um PDF, JPG ou PNG";
-    $("dropSub").textContent="escaneado, foto ou print — o OCR extrai o texto aqui mesmo";
+    $("dropSub").textContent="escaneado, foto ou print";
     $("chooseBtn").textContent="Escolher arquivo";
     $("cardFoot").textContent="PDF · JPG · PNG · OCR roda no navegador";
     $("fileInput").accept="application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png";
@@ -180,7 +180,7 @@ $("copyBtn").addEventListener("click",function(){
   }else fallback();
   function fallback(){
     setView(false);$("output").select();
-    try{document.execCommand("copy");done()}catch(e){setStatus("Não consegui copiar automaticamente — selecione o texto e copie.",true)}
+    try{document.execCommand("copy");done()}catch(e){setStatus("Não consegui copiar automaticamente. Selecione o texto e copie.",true)}
   }
 });
 function downloadBlob(blob,name){
@@ -194,7 +194,7 @@ $("downloadBtn").addEventListener("click",function(){
   downloadBlob(new Blob([$("output").value],{type:"text/markdown;charset=utf-8"}),state.base+"."+ext);
 });
 $("zipBtn").addEventListener("click",function(){
-  if(typeof JSZip==="undefined"){setStatus("A biblioteca de .zip não carregou — baixe o .md e as imagens separadamente.",true);return}
+  if(typeof JSZip==="undefined"){setStatus("A biblioteca de .zip não carregou, então baixe o .md e as imagens separadamente.",true);return}
   var zip=new JSZip();
   zip.file(state.base+".md",$("output").value);
   var folder=zip.folder("images");
@@ -209,7 +209,7 @@ var pwdResolve=null;
 function askPassword(wrong){
   return new Promise(function(resolve){
     pwdResolve=resolve;
-    $("pwdText").textContent=wrong?"Senha incorreta. Tente de novo — ela é usada só aqui, no seu navegador."
+    $("pwdText").textContent=wrong?"Senha incorreta. Tente de novo."
       :"Digite a senha de abertura. Ela é usada só aqui, no seu navegador.";
     $("pwdInput").value="";
     $("pwdBack").classList.add("show");
@@ -561,7 +561,7 @@ function convertPdfToMd(file,bytes){
       setProgress(null);
       if(chars/Math.max(total,1)<90){
         $("scanBanner").classList.add("show");
-        setStatus("Conversão pronta, mas veio pouco texto — provavelmente é um PDF escaneado.");
+        setStatus("Conversão pronta, mas veio pouco texto. Provavelmente é um PDF escaneado.");
       }else{
         setStatus("Pronto. Confira ao lado do original, ajuste o que precisar e copie ou baixe.");
       }
@@ -591,10 +591,10 @@ function getOcrWorker(lang){
     return Tesseract.createWorker(lang,1,{
       logger:function(m){
         if(m.status==="recognizing text"){
-          setStatus(ocrProg.label+" — reconhecendo texto… "+Math.round(m.progress*100)+"%");
+          setStatus(ocrProg.label+": reconhecendo texto… "+Math.round(m.progress*100)+"%");
           setProgress(ocrProg.base+ocrProg.span*m.progress);
         }else if(m.status&&/loading|initializing/.test(m.status)){
-          setStatus(ocrProg.label+" — preparando o OCR (na primeira vez, baixa o modelo do idioma)…");
+          setStatus(ocrProg.label+": preparando o OCR (na primeira vez, baixa o modelo do idioma)…");
         }
       }
     });
@@ -960,11 +960,11 @@ function convertOcr(file,bytes,isPdf){
       updateStats(state.statsExtra);
       setProgress(null);
       if(!res.text){
-        setStatus("O OCR não encontrou texto legível nesta imagem. Tente uma foto mais nítida, reta e bem iluminada — ou um print direto da tela, que lê muito melhor que foto da tela.");
+        setStatus("O OCR não encontrou texto legível nesta imagem. Tente uma foto mais nítida, reta e bem iluminada, ou um print direto da tela, que lê muito melhor que foto da tela.");
       }else if(res.confidence<78){
-        setStatus("Pronto, mas a confiança ficou baixa ("+Math.round(res.confidence)+"%) — confira palavra por palavra no original. Print direto da tela, recorte só da parte do texto e foto reta e sem brilho melhoram bastante.");
+        setStatus("Pronto, mas a confiança ficou baixa ("+Math.round(res.confidence)+"%). Confira palavra por palavra no original. Print direto da tela, recorte só da parte do texto e foto reta e sem brilho melhoram bastante.");
       }else{
-        setStatus("Pronto"+(res.passes>1?" — li "+res.passes+" vezes e fiquei com a leitura mais confiável":"")+". Revise o texto — OCR erra acento e número — e copie ou baixe.");
+        setStatus("Pronto"+(res.passes>1?". Li "+res.passes+" vezes e fiquei com a leitura mais confiável":"")+". Revise o texto antes de usar, porque o OCR erra acento e número.");
       }
     });
   }
@@ -1008,9 +1008,9 @@ function convertOcr(file,bytes,isPdf){
       setProgress(null);
       var avgConf=confs.length?confs.reduce(function(a,b){return a+b},0)/confs.length:0;
       if(avgConf&&avgConf<78){
-        setStatus("Pronto, mas a confiança média ficou baixa ("+Math.round(avgConf)+"%) — confira palavra por palavra no original, principalmente número e acento.");
+        setStatus("Pronto, mas a confiança média ficou baixa ("+Math.round(avgConf)+"%). Confira palavra por palavra no original, principalmente número e acento.");
       }else{
-        setStatus("Pronto"+(retried?" — reli "+retried+(retried===1?" página fraca":" páginas fracas")+" com nitidez forte e fiquei com a melhor leitura":"")+". Revise o texto — OCR erra acento e número — e copie ou baixe.");
+        setStatus("Pronto"+(retried?". Reli "+retried+(retried===1?" página fraca":" páginas fracas")+" com nitidez forte e fiquei com a melhor leitura":"")+". Revise o texto antes de usar, porque o OCR erra acento e número.");
       }
     });
   });
@@ -1039,13 +1039,13 @@ function handleFile(file,keepMode){
   }
   if(!keepMode&&isDocx&&state.mode!=="docxmd"){
     setMode("docxmd");
-    setStatus("DOCX detectado — mudei para a aba DOCX → Markdown.");
+    setStatus("DOCX detectado, mudei para a aba DOCX → Markdown.");
   }else if(!keepMode&&isPdf&&state.mode==="docxmd"){
     setMode("pdfmd");
-    setStatus("PDF detectado — mudei para a aba PDF → Markdown.");
+    setStatus("PDF detectado, mudei para a aba PDF → Markdown.");
   }else if(!keepMode&&isImg&&state.mode!=="ocr"){
     setMode("ocr");
-    setStatus("Imagem detectada — mudei para a aba OCR.");
+    setStatus("Imagem detectada, mudei para a aba OCR.");
   }
   if(state.mode==="pdfmd"&&!isPdf){
     showWorkspace(file);
@@ -1262,7 +1262,7 @@ var TOOLS=[
  {id:"imgpdf",cat:"Converter",icon:"PDF",color:"#6b4fa1",title:"JPG/PNG para PDF",
   desc:"Transforme imagens num PDF, uma por página."},
  {id:"reader",cat:"Ler e formatar",icon:"LER",color:"#17505c",title:"Ler e-book e documento",
-  desc:"PDF, Markdown, DOCX, DOC, CSS, SVG, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML, CSV, XML, LST e quadrinhos — com painel lateral (informação, comentário, tarefas, dicionário, anotações), modo leitura no celular e voz lendo. DRM/KFX é detectado e explicado."}
+  desc:"PDF, Markdown, DOCX, DOC, CSS, SVG, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML, CSV, XML, LST e quadrinhos. Tem anotações, comentários, tarefas, dicionário e leitura em voz alta."}
 ];
 var TOOL_CFG={
  merge:{accept:"application/pdf,.pdf,.docx",multiple:true,runLabel:"Juntar arquivos",
@@ -1272,13 +1272,13 @@ var TOOL_CFG={
    title:"Dividir PDF e DOCX",desc:"PDF: por intervalos (ex.: 1-3, 5, 8- até o fim) ou uma página por arquivo. DOCX não tem página fixa: divida pelos trechos entre quebras de página, por títulos de nível 1 ou em partes iguais. Vários pedaços baixam num .zip.",
    dropTitle:"Solte o PDF ou DOCX aqui",dropSub:"um arquivo por vez"},
  compress:{accept:"application/pdf,.pdf,.docx",multiple:false,runLabel:"Comprimir",
-   title:"Comprimir PDF e DOCX",desc:"PDF leve mantém o texto selecionável; PDF forte transforma cada página em imagem (reduz muito em escaneado, mas o texto deixa de ser selecionável — recupere depois no OCR). DOCX: reduz as imagens internas e recomprime, mantendo o texto editável.",
+   title:"Comprimir PDF e DOCX",desc:"PDF leve mantém o texto selecionável; PDF forte transforma cada página em imagem (reduz muito em escaneado, mas o texto deixa de ser selecionável, a não ser que passe pelo OCR depois). DOCX: reduz as imagens internas e recomprime, mantendo o texto editável.",
    dropTitle:"Solte o PDF ou DOCX aqui",dropSub:"um arquivo por vez"},
  removepages:{accept:"application/pdf,.pdf,.docx",multiple:false,runLabel:"Remover páginas",
-   title:"Remover páginas",desc:"Informe as páginas para tirar (ex.: 2, 4-6). No DOCX, página é o trecho entre quebras de página — ou remova por parágrafos/blocos.",
+   title:"Remover páginas",desc:"Informe as páginas para tirar (ex.: 2, 4-6). No DOCX, página é o trecho entre quebras de página. Também dá para remover por parágrafos.",
    dropTitle:"Solte o PDF ou DOCX aqui",dropSub:"um arquivo por vez"},
  edit:{accept:"application/pdf,.pdf",multiple:false,runLabel:"Salvar PDF editado",
-   title:"Editar PDF — texto, imagem e link",desc:"Selecione texto para copiar e destacar; clique num trecho para editar; escreva e desenhe por cima; insira, troque e apague imagens; crie links clicáveis e edite/apague os que já existem. Limites honestos: texto editado é cobertura + reescrita em fonte padrão (a fonte embutida não é reutilizada e o antigo pode continuar dentro do arquivo); imagem apagada/trocada fica coberta; PDF escaneado não tem texto clicável (passe pelo OCR antes).",
+   title:"Editar PDF: texto, imagem e link",desc:"Clique num trecho para editar, escreva e desenhe por cima, troque imagens e crie links. O texto novo cobre o antigo, que pode continuar dentro do arquivo, então não use para esconder dado sensível. PDF escaneado precisa passar pelo OCR antes.",
    dropTitle:"Solte o PDF aqui",dropSub:"a página abre para editar abaixo"},
  pagenum:{accept:"application/pdf,.pdf,.docx",multiple:false,runLabel:"Inserir números",
    title:"Inserir número de página",desc:"No PDF, o número é desenhado em cada página. No DOCX, entra como campo automático no rodapé ou cabeçalho, igual ao Word. Dá para pular a primeira página (capa) e começar de outro número.",
@@ -1316,7 +1316,7 @@ var TOOL_CFG={
  reader:{accept:".pdf,.md,.markdown,.docx,.doc,.css,.svg,.epub,.mobi,.azw3,.azw,.kfx,.azw8,.prc,.djvu,.djv,.fb2,.txt,.rtf,.odt,.pages,.html,.htm,.csv,.xml,.lst,.cbz,.cbr,.cbt,.cb7",
    multiple:false,runLabel:"Baixar texto do livro (.txt)",
    title:"Ler e-book e documento",
-   desc:"Solte o arquivo e leia aqui mesmo, com capítulos/páginas, sumário quando o livro traz um, e tamanho de letra ajustável. Nada é enviado para servidor. Cada formato tem limites próprios (DRM, layout fixo, compressões raras) — a lista completa fica em “Limites de cada formato neste leitor”, e o botão abaixo baixa o texto extraído quando o formato tem texto.",
+   desc:"Solte o arquivo e leia aqui mesmo, com capítulos, sumário e tamanho de letra ajustável. O botão abaixo baixa o texto do livro. O que cada formato aceita está em “Limites de cada formato”.",
    dropTitle:"Solte o e-book ou documento aqui",
    dropSub:"PDF · MD · DOCX · DOC · CSS · SVG · EPUB · MOBI · AZW3 · DjVu · FB2 · TXT · RTF · ODT · PAGES · HTML · CSV · XML · LST · CBZ · CBR · CBT · CB7"}
 };
@@ -1432,7 +1432,7 @@ function selectTool(id,btn){
   $("toolTitle").textContent=cfg.title;
   $("toolDesc").textContent=cfg.desc;
   $("toolDropTitle").textContent=cfg.dropTitle;
-  $("toolDropSub").textContent=cfg.dropSub+" — ou clique para escolher";
+  $("toolDropSub").textContent=cfg.dropSub+" · ou clique para escolher";
   $("toolRun").textContent=cfg.runLabel;
   $("toolInput").accept=cfg.accept;
   $("toolInput").multiple=cfg.multiple;
@@ -1455,25 +1455,25 @@ function renderToolOpts(id){
       '<button type="button" class="btn" id="readerSample">Abrir texto de exemplo no leitor</button>'+
       '<span style="color:var(--muted)">para testar painel lateral, dicionário, modo leitura e voz sem arquivo à mão</span></div>'+
       '<details class="reader-limits" style="flex:1 1 100%">'+
-      '<summary>Limites de cada formato neste leitor</summary><ul>'+
-      '<li><strong>PDF</strong> — texto extraído página a página; com sumário interno, páginas viram capítulos simples. Painel, anotações e voz usam o texto extraído. PDF com senha pede a senha aqui no navegador. PDF escaneado/sem texto aparece como imagem da página e avisa para usar OCR; layout, colunas, tabelas e fórmulas podem sair simplificados.</li>'+
-      '<li><strong>Markdown (.md)</strong> — títulos viram capítulos, com listas, tabelas, citações, código e notas; HTML cru aparece como texto, sem executar, e imagens externas não são baixadas.</li>'+
-      '<li><strong>DOCX</strong> — estrutura do Word simplificada para leitura, com títulos, listas, tabelas, links, notas e imagens; equações, caixas de texto, comentários e cabeçalho/rodapé são declarados como perda.</li>'+
-      '<li><strong>DOC antigo</strong> — tenta extrair texto legível do binário, sem executar macro; a extração é heurística e pode falhar ou vir incompleta. Se não der confiável, salve como .docx no Word/LibreOffice.</li>'+
-      '<li><strong>CSS</strong> — código legível com destaque simples e resumo de regras/variáveis/mídia; não é aplicado à página e importações externas não são baixadas.</li>'+
-      '<li><strong>SVG</strong> — imagem sanitizada, texto embutido e código original como texto; scripts, eventos, animações e links/imagens externos são removidos.</li>'+
-      '<li><strong>EPUB</strong> — capítulos, sumário e imagens; o visual da editora (CSS/fontes) é simplificado para a leitura. EPUB com DRM é detectado e não abre: DRM não é removido aqui — abra no aplicativo da loja ou baixe a cópia sem DRM, se a loja/editora oferecer.</li>'+
-      '<li><strong>MOBI / AZW3</strong> — livros sem DRM e sem compressão Huff/CDIC; layout KF8 complexo pode sair simplificado. Livro com DRM da Amazon é detectado e não abre aqui (DRM não é removido): leia no Kindle/app da Amazon ou use uma cópia sem DRM. Livro em <strong>KFX</strong> (formato atual do Kindle, arquivo .kfx/.azw8 ou .azw disfarçado) também é detectado e explicado — ele não abre fora dos aplicativos da Amazon.</li>'+
-      '<li><strong>DjVu</strong> — a imagem de cada página (JB2/IW44) e o texto comprimido (TXTz) são decodificados no navegador (motor DjVu.js, baixado na primeira vez — precisa de internet nessa hora); cada página decodifica ao abrir, então livro grande não trava. DjVu indireto (páginas em arquivos separados) não abre: junte num arquivo só antes.</li>'+
-      '<li><strong>FB2</strong> — seções, texto e imagens embutidas; notas viram capítulo no fim quando existem.</li>'+
-      '<li><strong>TXT / LST</strong> — texto puro (UTF-8, UTF-16 ou Windows-1252); LST é lido como lista em texto.</li>'+
-      '<li><strong>RTF</strong> — texto, parágrafos, negrito/itálico/sublinhado; tabelas, imagens e objetos embutidos não aparecem.</li>'+
-      '<li><strong>ODT</strong> — títulos, parágrafos, listas, tabelas simples e imagens; formatação fina do LibreOffice é simplificada.</li>'+
-      '<li><strong>PAGES</strong> — lê o conteúdo interno do formato novo (texto do corpo, títulos, negrito/itálico, caixas de texto, notas e imagens guardadas no arquivo), mesmo sem prévia; a prévia do QuickLook e o texto do formato antigo são reserva. Layout fino (colunas, posição exata) é simplificado para leitura, e arquivo com senha não abre.</li>'+
-      '<li><strong>HTML / HTM</strong> — conteúdo da página sem scripts; imagens externas não são baixadas.</li>'+
-      '<li><strong>CSV</strong> — tabela com separador detectado (vírgula, ponto e vírgula ou tabulação); arquivos muito grandes mostram as primeiras 1.000 linhas.</li>'+
-      '<li><strong>XML</strong> — árvore formatada para conferência (FB2 em XML abre como livro).</li>'+
-      '<li><strong>CBZ / CBT</strong> — páginas-imagem em ordem; <strong>CBR / CB7</strong> — idem, descompactando com o 7-Zip no navegador (baixa o motor na primeira vez, precisa de internet); arquivo com senha não abre.</li>'+
+      '<summary>Limites de cada formato</summary><ul>'+
+      '<li><strong>PDF:</strong> lido página a página. Tabela, coluna e fórmula podem sair simplificadas. PDF escaneado aparece como imagem e precisa do OCR para virar texto.</li>'+
+      '<li><strong>Markdown:</strong> os títulos viram capítulos. Código HTML aparece como texto e imagens externas não são baixadas.</li>'+
+      '<li><strong>DOCX:</strong> textos, listas, tabelas, links, notas e imagens. Equações, caixas de texto, comentários, cabeçalho e rodapé não aparecem.</li>'+
+      '<li><strong>DOC antigo:</strong> tenta tirar o texto, mas pode vir incompleto. Se falhar, salve como .docx no Word ou no LibreOffice.</li>'+
+      '<li><strong>CSS:</strong> mostra o código com um resumo. Não é aplicado à página.</li>'+
+      '<li><strong>SVG:</strong> mostra a imagem, o texto e o código. Scripts, animações e links externos são removidos.</li>'+
+      '<li><strong>EPUB:</strong> capítulos, sumário e imagens, com o visual da editora simplificado. Com DRM não abre, então use o aplicativo da loja ou uma cópia sem DRM.</li>'+
+      '<li><strong>MOBI / AZW3:</strong> só sem DRM e sem compressão Huff/CDIC. Livro da Amazon com DRM e livro em <strong>KFX</strong> só abrem no Kindle.</li>'+
+      '<li><strong>DjVu:</strong> imagem e texto de cada página. Precisa de internet na primeira vez. Se o livro estiver dividido em vários arquivos, junte antes.</li>'+
+      '<li><strong>FB2:</strong> texto, imagens e notas, que ficam no fim.</li>'+
+      '<li><strong>TXT / LST:</strong> texto puro.</li>'+
+      '<li><strong>RTF:</strong> texto com negrito, itálico e sublinhado. Tabelas e imagens não aparecem.</li>'+
+      '<li><strong>ODT:</strong> títulos, listas, tabelas simples e imagens.</li>'+
+      '<li><strong>PAGES:</strong> texto, notas e imagens. Colunas e posições são simplificadas, e arquivo com senha não abre.</li>'+
+      '<li><strong>HTML:</strong> o conteúdo da página, sem scripts e sem imagens externas.</li>'+
+      '<li><strong>CSV:</strong> vira tabela. Arquivo muito grande mostra as primeiras 1.000 linhas.</li>'+
+      '<li><strong>XML:</strong> aparece organizado em árvore. FB2 em XML abre como livro.</li>'+
+      '<li><strong>CBZ / CBT / CBR / CB7:</strong> as páginas em ordem. CBR e CB7 precisam de internet na primeira vez, e arquivo com senha não abre.</li>'+
       '</ul></details>';
     var sampleBtn=$("readerSample");
     if(sampleBtn)sampleBtn.onclick=loadReaderSample;
@@ -1512,7 +1512,7 @@ function renderToolOpts(id){
     o.innerHTML="";
   }else if(id==="compress"){
     o.innerHTML=
-      field("Modo",'<select id="optCompMode"><option value="strong">Forte — vira imagem (reduz mais)</option><option value="light">Leve — mantém texto selecionável</option></select>')+
+      field("Modo",'<select id="optCompMode"><option value="strong">Forte: vira imagem (reduz mais)</option><option value="light">Leve: mantém texto selecionável</option></select>')+
       field("Resolução das páginas",'<select id="optCompDpi"><option value="110">110 dpi · menor</option><option value="150" selected>150 dpi · equilíbrio</option><option value="200">200 dpi · mais nítido</option></select>')+
       field('Qualidade JPG <span id="optCompQVal">70%</span>','<input type="range" id="optCompQ" min="35" max="92" value="70">');
     $("optCompQ").addEventListener("input",function(){
@@ -1952,7 +1952,7 @@ function runScanPdf(files){
     for(var n=1;n<=pageCount;n++)(function(num){
       chain=chain.then(function(){
         setToolProgress(0.05+0.9*(num-1)/pageCount);
-        setToolStatus("Página "+num+" de "+pageCount+" — lendo o texto…");
+        setToolStatus("Página "+num+" de "+pageCount+": lendo o texto…");
         return pdfjs.getPage(num).then(function(page){
           var hasText=only?page.getTextContent().then(function(tc){return tc.items.filter(function(i){return i.str&&i.str.trim()}).length>20}):Promise.resolve(false);
           return hasText.then(function(has){
@@ -2159,7 +2159,7 @@ function runTool(id,files){
     if(!toolState.org.length)
       return Promise.reject(new Error("Espere as miniaturas carregarem antes de salvar."));
     if(!order.length)
-      return Promise.reject(new Error("Todas as páginas estão apagadas — restaure pelo menos uma."));
+      return Promise.reject(new Error("Todas as páginas estão apagadas. Restaure pelo menos uma."));
     return organizePdf(toolState.orgBytes,order).then(function(bytes){
       addResult(new Blob([bytes],{type:"application/pdf"}),base+"-organizado.pdf",order.length+" páginas");
       setToolStatus("Pronto: "+order.length+" páginas na nova ordem. Clique para baixar.");
@@ -2208,7 +2208,7 @@ function runTool(id,files){
       addResult(new Blob([out],{type:"application/pdf"}),name+"-comprimido.pdf",
         fmtSize(before)+" → "+fmtSize(after));
       if(after>=before)
-        setToolStatus("O resultado ficou do mesmo tamanho ou maior ("+fmtSize(before)+" → "+fmtSize(after)+"). Este PDF já estava bem otimizado — tente a compressão forte com resolução menor.");
+        setToolStatus("O resultado ficou do mesmo tamanho ou maior ("+fmtSize(before)+" → "+fmtSize(after)+"). Este PDF já estava bem otimizado. Tente a compressão forte com resolução menor.");
       else
         setToolStatus("Pronto: "+fmtSize(before)+" → "+fmtSize(after)+" ("+pct+"% menor). Clique para baixar.");
     }
@@ -2625,7 +2625,7 @@ function docxRunInline(r,ctx){
     }else if(child.localName==="br"||child.localName==="cr"){
       if(docxAttr(child,"type")==="page"){
         parts.push({md:"\n\n<!-- Quebra de página -->\n\n",
-          html:'<span class="docx-pagebreak">— quebra de página —</span>',
+          html:'<span class="docx-pagebreak">quebra de página</span>',
           plain:"\n[Quebra de página]\n"});
       }else{
         parts.push({md:"  \n",html:"<br>",plain:"\n"});
@@ -3325,7 +3325,7 @@ function runMergeMixed(files){
     });
     return chain.then(function(pdfList){return mergePdfs(pdfList)}).then(function(bytes){
       addResult(new Blob([bytes],{type:"application/pdf"}),"juntado.pdf",files.length+" arquivos");
-      setToolStatus("Pronto: arquivos juntados num PDF. Atenção: o DOCX entrou convertido em texto (fonte e layout simplificados) — para preservar o Word, junte só DOCX com DOCX.");
+      setToolStatus("Pronto: arquivos juntados num PDF. Atenção: o DOCX entrou convertido em texto (fonte e layout simplificados). Para preservar o Word, junte só DOCX com DOCX.");
     });
   });
 }
@@ -3365,7 +3365,7 @@ function runSplitDocx(file){
       }else{
         var segs=docxSegments(children,"pagebreak");
         if(mode==="each"){
-          if(segs.length<2)throw new Error("Este DOCX não tem quebras de página para separar uma página por arquivo — DOCX não guarda página fixa. Divida por títulos ou em partes iguais.");
+          if(segs.length<2)throw new Error("Este DOCX não tem quebras de página para separar uma página por arquivo, porque o DOCX não guarda página fixa. Divida por títulos ou em partes iguais.");
           groups=segs;
         }else{
           var ranges=parseRanges($("optSplitRanges").value,segs.length);
@@ -3452,13 +3452,13 @@ function runRemovePages(files){
           ranges.forEach(function(r){r.forEach(function(i){removeIdx[i]=true})});
         }else{
           var segs=docxSegments(children,"pagebreak");
-          if(segs.length<2)throw new Error("Este DOCX não tem quebras de página — DOCX não guarda página fixa. Troque para remover por parágrafos/blocos, ou insira quebras de página no Word antes.");
+          if(segs.length<2)throw new Error("Este DOCX não tem quebras de página, porque o DOCX não guarda página fixa. Troque para remover por parágrafos/blocos, ou insira quebras de página no Word antes.");
           var ranges2=parseRanges(pagesText,segs.length);
           if(!ranges2.length)throw new Error("Páginas inválidas: este DOCX tem "+segs.length+" trechos entre quebras de página.");
           ranges2.forEach(function(r){r.forEach(function(s){segs[s].forEach(function(i){removeIdx[i]=true})})});
         }
         var keep=children.map(function(c,i){return i}).filter(function(i){return!removeIdx[i]});
-        if(!keep.length)throw new Error("Isso removeria o documento inteiro — deixe pelo menos uma parte.");
+        if(!keep.length)throw new Error("Isso removeria o documento inteiro. Deixe pelo menos uma parte.");
         return docxBuild(bytes,keep);
       }).then(function(out){
         addResult(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}),
@@ -3473,7 +3473,7 @@ function runRemovePages(files){
       parseRanges(pagesText,total).forEach(function(r){r.forEach(function(i){removeIdx[i]=true})});
       var keep=[];
       for(var i=0;i<total;i++)if(!removeIdx[i])keep.push(i);
-      if(!keep.length)throw new Error("Isso removeria todas as "+total+" páginas — deixe pelo menos uma.");
+      if(!keep.length)throw new Error("Isso removeria todas as "+total+" páginas. Deixe pelo menos uma.");
       if(keep.length===total)throw new Error("Nenhuma página válida para remover num PDF de "+total+" páginas.");
       return organizePdf(bytes,keep.map(function(i){return{index:i,rotation:0}})).then(function(out){
         addResult(new Blob([out],{type:"application/pdf"}),base+"-sem-paginas.pdf",keep.length+" páginas");
@@ -3625,7 +3625,7 @@ function signPadSetup(){
   }
   area.innerHTML=
     '<div class="sign-grid"><div>'+
-    '<p class="mini-label">1 · Sua assinatura — desenhe com o dedo ou o mouse, digite o nome ou envie uma imagem</p>'+
+    '<p class="mini-label">1 · Sua assinatura: desenhe com o dedo ou o mouse, digite o nome ou envie uma imagem</p>'+
     '<canvas id="signPad" class="sign-pad" width="640" height="200" aria-label="Área para desenhar a assinatura"></canvas>'+
     '<div class="tool-actions" style="margin-top:10px">'+
     '<button class="btn" id="signClearPad" type="button">Limpar desenho</button>'+
@@ -3633,7 +3633,7 @@ function signPadSetup(){
     '<input type="file" id="signUpload" accept="image/png,image/jpeg" hidden></div>'+
     '<div class="tool-opts"><label>Ou digite o nome (vira assinatura escrita)<input type="text" id="signTyped" placeholder="Seu nome"></label></div>'+
     '</div><div>'+
-    '<p class="mini-label">2 · Onde ela entra — no PDF, clique na página para posicionar</p>'+
+    '<p class="mini-label">2 · Onde ela entra: no PDF, clique na página para posicionar</p>'+
     '<div class="edit-wrap" id="signWrap"><p class="tool-status" style="padding:18px">Solte um PDF ou DOCX acima para ver a prévia.</p></div>'+
     '<p class="tool-status" id="signHint"></p>'+
     '</div></div>';
@@ -3766,7 +3766,7 @@ function runSign(files){
       }).then(function(out){
         addResult(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}),
           base+"-assinado.docx");
-        setToolStatus("Pronto: assinatura inserida no DOCX. É uma assinatura visual (imagem) — não é certificado digital ICP-Brasil.");
+        setToolStatus("Pronto: assinatura inserida no DOCX. É uma assinatura visual (imagem), não é certificado digital ICP-Brasil.");
       });
     }
     return fileBytes(file).then(function(bytes){
@@ -3789,7 +3789,7 @@ function runSign(files){
           return jobs.then(function(){return doc.save()});
         }).then(function(out){
           addResult(new Blob([out],{type:"application/pdf"}),base+"-assinado.pdf","página "+pageNum);
-          setToolStatus("Pronto: assinado na página "+pageNum+". É uma assinatura visual (imagem sobre a página) — não é certificado digital ICP-Brasil nem trava o documento contra edição.");
+          setToolStatus("Pronto: assinado na página "+pageNum+". É uma assinatura visual (imagem sobre a página), não é certificado digital ICP-Brasil nem trava o documento contra edição.");
         });
       });
     });
@@ -4252,7 +4252,7 @@ function renderEditOverlay(){
       box.className="edit-existing image";
       box.style.left=(img.x*100)+"%";box.style.top=(img.y*100)+"%";
       box.style.width=(img.w*100)+"%";box.style.height=(img.h*100)+"%";
-      box.title="Imagem existente — clique para trocar ou apagar";
+      box.title="Imagem existente. Clique para trocar ou apagar";
       box.addEventListener("pointerdown",function(e){
         e.stopPropagation();
         if(editState.pendingImage){
@@ -4410,7 +4410,7 @@ function wireEditWrap(wrap,overlay,textLayer){
     editState.items.push(item);
     selectEditItem(item);
     $("editText").focus();$("editText").select();
-    setToolStatus("Trecho selecionado. Altere o texto acima — no PDF salvo, o trecho antigo é coberto e o novo escrito por cima, em fonte padrão (a fonte embutida original não é reutilizada).");
+    setToolStatus("Trecho selecionado. Altere o texto acima. No PDF salvo, o novo cobre o antigo, numa fonte parecida.");
   };
 }
 function normalizeHref(href){
@@ -4537,7 +4537,7 @@ function runEditSave(files){
   }).then(function(out){
     addResult(new Blob([out],{type:"application/pdf"}),base+"-editado.pdf",
       editState.items.length+" edição(ões)");
-    setToolStatus("Pronto: PDF editado gerado. Confira texto, imagens e links clicando neles no leitor de PDF. Lembrete: texto editado é cobertura + reescrita em fonte padrão, e imagem apagada/trocada fica coberta — o conteúdo antigo pode continuar dentro do arquivo.");
+    setToolStatus("Pronto: PDF editado gerado. Confira texto, imagens e links clicando neles no leitor de PDF. O texto e as imagens antigos foram cobertos, mas podem continuar dentro do arquivo.");
   });
 }
 
@@ -5177,7 +5177,7 @@ async function speakSpecialChunk(){
         " de "+(p.total/1048576).toFixed(1)+" MB)…");
     };
     setVoiceStatus("Preparando "+(v.kind==="piper"?"Piper Faber":"Pocket Rafael")+
-      " — trecho "+(v.pos+1)+" de "+v.chunks.length+"…");
+      ", trecho "+(v.pos+1)+" de "+v.chunks.length+"…");
     var blob;
     if(v.prefetch&&v.prefetch.pos===v.pos)blob=await v.prefetch.promise;
     else blob=await mod.synthesizeSpecialVoice(v.kind,v.chunks[v.pos],progress);
@@ -5199,7 +5199,7 @@ async function speakSpecialChunk(){
         stopReaderVoice("O áudio da voz especial falhou. Toque em Ouvir para tentar de novo.");
     };
     setVoiceStatus("Lendo "+readerChapterLabel().toLowerCase()+
-      " — trecho "+(v.pos+1)+" de "+v.chunks.length+".");
+      ", trecho "+(v.pos+1)+" de "+v.chunks.length+".");
     await audio.play();
   }catch(e){
     if(readerState.voice.token!==token)return;
@@ -5238,7 +5238,7 @@ function speakReaderChunk(){
     stopReaderVoice("A voz parou neste aparelho. Toque em Ouvir para tentar de novo.");
   };
   setVoiceStatus("Lendo "+readerChapterLabel().toLowerCase()+
-    " — trecho "+(v.pos+1)+" de "+v.chunks.length+".");
+    ", trecho "+(v.pos+1)+" de "+v.chunks.length+".");
   window.speechSynthesis.speak(utter);
 }
 function pauseReaderVoice(){
@@ -5746,7 +5746,7 @@ function parseEpub(file,bytes){
         });
         if(contentDrm)
           throw new Error("Este EPUB tem DRM (proteção da loja/editora) e não abre "+
-            "fora do aplicativo onde foi comprado — esta ferramenta não remove DRM. "+
+            "fora do aplicativo onde foi comprado. Esta ferramenta não remove DRM. "+
             "Abra no aplicativo da loja, ou baixe a cópia sem DRM se a loja/editora "+
             "oferecer essa opção na sua biblioteca.");
       }
@@ -5754,19 +5754,19 @@ function parseEpub(file,bytes){
     }).then(function(rightsBytes){
       if(rightsBytes&&rightsBytes.length)
         throw new Error("Este EPUB tem DRM (arquivo de direitos da loja) e não abre "+
-          "fora do aplicativo onde foi comprado — esta ferramenta não remove DRM. "+
+          "fora do aplicativo onde foi comprado. Esta ferramenta não remove DRM. "+
           "Abra no aplicativo da loja, ou baixe a cópia sem DRM se ela for oferecida.");
       return zipFileBytes(zip,"META-INF/license.lcpl");
     }).then(function(lcpBytes){
       if(lcpBytes&&lcpBytes.length)
         throw new Error("Este EPUB tem DRM do tipo LCP (licença da loja/editora) e "+
-          "não abre fora do aplicativo onde foi comprado — esta ferramenta não "+
+          "não abre fora do aplicativo onde foi comprado. Esta ferramenta não "+
           "remove DRM. Abra no aplicativo da loja, ou baixe a cópia sem DRM se "+
           "ela for oferecida.");
     });
     return drmCheck.then(function(){
     return zipFileBytes(zip,"META-INF/container.xml").then(function(containerBytes){
-      if(!containerBytes)throw new Error("EPUB sem META-INF/container.xml — arquivo inválido ou com DRM.");
+      if(!containerBytes)throw new Error("EPUB sem META-INF/container.xml. Arquivo inválido ou com DRM.");
       var container=xmlDoc(decodeTextBytes(containerBytes));
       var rootfile=container.getElementsByTagNameNS("*","rootfile")[0];
       var opfPath=rootfile&&rootfile.getAttribute("full-path");
@@ -6641,7 +6641,7 @@ function parseOdt(file,bytes){
       zipFileBytes(zip,"meta.xml"),
       zipFileBytes(zip,"styles.xml")
     ]).then(function(res){
-      if(!res[0])throw new Error("ODT sem content.xml — arquivo inválido.");
+      if(!res[0])throw new Error("ODT sem content.xml. Arquivo inválido.");
       var doc=xmlDoc(decodeTextBytes(res[0]));
       var title=baseName(file.name),author="";
       if(res[1]){
@@ -7459,7 +7459,7 @@ function parseMobi(file,bytes,ext){
     (bytes.length>=4&&bytes[0]===0x43&&bytes[1]===0x4F&&bytes[2]===0x4E&&bytes[3]===0x54)||
     (bytes.length>=4&&bytes[0]===0xE0&&bytes[1]===0x01&&bytes[2]===0x00&&bytes[3]===0xEA);
   if(isKfx)
-    throw new Error("Este livro está em KFX, o formato atual do Kindle — "+
+    throw new Error("Este livro está em KFX, o formato atual do Kindle. É "+
       "fechado e quase sempre com DRM da Amazon, então não abre neste leitor "+
       "e DRM não é removido aqui. Leia no Kindle/app da Amazon, ou use uma "+
       "cópia sem DRM em EPUB/AZW3, se a loja/editora oferecer.");
@@ -7486,7 +7486,7 @@ function parseMobi(file,bytes,ext){
   function r32(o){return ((rec0[o]<<24)|(rec0[o+1]<<16)|(rec0[o+2]<<8)|rec0[o+3])>>>0}
   var compression=r16(0),textLength=r32(4),textRecords=r16(8),encryption=r16(12);
   if(encryption!==0)
-    throw new Error(format+" com DRM/criptografia não abre neste leitor — "+
+    throw new Error(format+" com DRM/criptografia não abre neste leitor. "+
       "DRM não é removido aqui. Livro comprado na Amazon fica preso ao "+
       "Kindle/app da Amazon; para ler aqui, use uma cópia sem DRM.");
   if(compression===17480)
@@ -7651,7 +7651,7 @@ function parseDjvu(file,bytes){
     /* sem internet/motor: leitura antiga, declarada */
     var legacy=parseDjvuLegacy(file,bytes);
     legacy.note="Motor DjVu não baixou ("+
-      ((loadErr&&loadErr.message)||"erro")+") — mostrando só dados e texto sem compressão.";
+      ((loadErr&&loadErr.message)||"erro")+"). Mostrando só dados e texto sem compressão.";
     return legacy;
   }).then(function(DjVuLib){
     if(!DjVuLib||!DjVuLib.Document)return DjVuLib; /* já é o livro reserva */
@@ -7723,7 +7723,7 @@ function parseDjvu(file,bytes){
         "cada página abre ao navegar."};
   }).catch(function(err){
     if(err&&/indireto|sem páginas|não é um DjVu/.test(err.message))throw err;
-    throw new Error("Não consegui decodificar este DjVu — o arquivo pode "+
+    throw new Error("Não consegui decodificar este DjVu. O arquivo pode "+
       "estar corrompido ou usar um recurso que o motor não cobre. "+
       "Tente abrir no visualizador DjVu/Calibre ou converter para PDF e "+
       "soltar o PDF aqui. ("+((err&&err.message)||"erro")+")");
@@ -8001,7 +8001,7 @@ function formatOtherRef(ref,style){
     else
       out=A+" ("+Y+"). *"+sentenceCase(T)+"* ["+(det||"Slides")+"]."+(src?" "+src+".":"")+linkA;
   }else{
-    out=[A,T,src,[place,pub,inst].filter(Boolean).join(", "),date||Y,link].filter(Boolean).join(". ")+". [formato aproximado para este tipo de fonte — conferir no manual]";
+    out=[A,T,src,[place,pub,inst].filter(Boolean).join(", "),date||Y,link].filter(Boolean).join(". ")+". [formato aproximado para este tipo de fonte, conferir no manual]";
   }
   return out;
 }
@@ -8095,7 +8095,7 @@ function formatStructuredRef(ref,style,index){
       out=aMla+". “"+titleCase(title)+".”"+(source?" *"+source+"*,":"")+" "+year+"."+(link?" "+link+".":"");
   }
   out=out.replace(/\s+/g," ").replace(/\.\./g,".").trim();
-  if(ref.unverified)out+=" [referência não verificada — conferir]";
+  if(ref.unverified)out+=" [referência não verificada, conferir]";
   return out;
 }
 function transformRawRef(raw,style,index){
@@ -8194,7 +8194,7 @@ function fmtFigHtml(b,style){
   var f=fmtFigures[b.id],h='<div class="fmt-float">';
   h+='<p class="fmt-cap"><strong>Figura '+b.num+"</strong>"+(b.caption?(style==="apa7"?'</p><p class="fmt-cap"><em>'+inlineHtml(b.caption)+"</em>":". "+inlineHtml(b.caption)):"")+"</p>";
   h+=f?'<img class="fmt-img" src="'+f.dataUrl+'" alt="'+escAttr(b.caption||b.id)+'">'
-    :'<p class="fmt-missing">[figura "'+esc(b.id)+'" não encontrada — envie a imagem pelo botão Figura]</p>';
+    :'<p class="fmt-missing">[figura "'+esc(b.id)+'" não encontrada. Envie a imagem pelo botão Figura]</p>';
   if(b.source)h+='<p class="fmt-note">Fonte: '+inlineHtml(b.source)+"</p>";
   return h+"</div>";
 }
@@ -8240,7 +8240,7 @@ function fmtLatexDocument(opts){
   var out=[],used={};
   function L(x){out.push(x)}
   if(!opts.bodyOnly){
-    L("% Gerado pela Escrivaninha — compile com pdfLaTeX (ou LaTeX Workshop, Overleaf, TeX Live).");
+    L("% Gerado pela Escrivaninha. Compile com pdfLaTeX (ou LaTeX Workshop, Overleaf, TeX Live).");
     L("\\documentclass["+(size>=12?"12pt":size+"pt")+",a4paper]{article}");
     L("\\usepackage[utf8]{inputenc}");L("\\usepackage[T1]{fontenc}");
     L("\\usepackage["+lang+"]{babel}");
@@ -8854,7 +8854,7 @@ function addDois(dois){
   });
   return chain.then(function(){
     fmtStatusMsg("Pronto: "+ok+" referência(s) formatada(s) a partir dos metadados (fonte indicada em cada uma)"+
-      (fail?"; "+fail+" não verificada(s) — marcadas na lista e na exportação, complete os campos ou confira o DOI.":"")+
+      (fail?"; "+fail+" não verificada(s), marcadas na lista e na exportação, complete os campos ou confira o DOI.":"")+
       " Confira autor, ano e título antes de enviar: metadado de editora também erra.",fail>0);
   });
 }
@@ -8879,7 +8879,7 @@ function parseBibRis(text){
       year:field("year"),title:field("title"),source:field("journal")||field("booktitle"),
       editors:"",publisher:field("publisher"),volume:field("volume"),issue:field("number"),
       pages:field("pages").replace(/--/g,"–"),doi:field("doi"),
-      sourceNote:"do arquivo .bib colado — não verificado em fonte externa",unverified:true});
+      sourceNote:"do arquivo .bib colado, não verificado em fonte externa",unverified:true});
   });
   if(refs.length)return refs;
   var risBlocks=String(text).split(/\nER\s*-/);
@@ -8902,7 +8902,7 @@ function parseBibRis(text){
       editors:"",publisher:fields("PB")[0]||"",volume:fields("VL")[0]||"",
       issue:fields("IS")[0]||"",pages:sp&&ep?sp+"–"+ep:sp,
       doi:fields("DO")[0]||"",
-      sourceNote:"do arquivo .ris colado — não verificado em fonte externa",unverified:true});
+      sourceNote:"do arquivo .ris colado, não verificado em fonte externa",unverified:true});
   });
   return refs;
 }
@@ -8959,7 +8959,7 @@ function wireFormatacao(){
       fmtRefs.push({type:"article",authors:"Silva, J. A.; Exemplo, M. B.",year:"2020",
         title:"Um artigo de exemplo sobre formatação",source:"Revista Exemplo de Psicologia",
         volume:"10",issue:"2",pages:"100–120",doi:"10.0000/exemplo.2020",
-        sourceNote:"exemplo ilustrativo — não verificado",unverified:true});
+        sourceNote:"exemplo ilustrativo, não verificado",unverified:true});
       renderRefList();
     }
     fmtRender();
@@ -8975,7 +8975,7 @@ function wireFormatacao(){
       org:$("refOrg").value.trim(),place:$("refPlace").value.trim(),institution:$("refInstitution").value.trim(),
       degree:$("refDegree").value.trim(),edition:$("refEdition").value.trim(),date:$("refDate").value.trim(),
       access:$("refAccess").value.trim(),
-      sourceNote:"preenchida à mão — confira nos dados originais",unverified:false};
+      sourceNote:"preenchida à mão, confira nos dados originais",unverified:false};
     if(!ref.title){fmtStatusMsg("Informe pelo menos o título da referência.",true);return}
     if(!ref.authors&&!ref.org&&ref.type!=="video"&&ref.type!=="law"&&ref.type!=="norm"){
       fmtStatusMsg("Informe o autor (Sobrenome, Iniciais) ou o autor institucional.",true);return}
@@ -9016,7 +9016,7 @@ function wireFormatacao(){
   $("fmtDocx").addEventListener("click",function(){
     fmtExportDocx().then(function(blob){
       downloadBlob(blob,fmtBaseName()+".docx");
-      fmtStatusMsg("DOCX formatado baixado. Abra no Word e confira capa, sumário (se o manual pedir) e quebras de página — esta exportação formata página, texto e referências, não monta elementos pré-textuais completos de TCC/dissertação.");
+      fmtStatusMsg("DOCX formatado baixado. Abra no Word e confira capa, sumário e quebras de página. Os elementos pré-textuais de TCC e dissertação não são montados aqui.");
     }).catch(function(err){fmtStatusMsg(err.message,true)});
   });
   $("fmtPdf").addEventListener("click",function(){
@@ -9043,9 +9043,9 @@ function wireFormatacao(){
     var text=fmtPlainText();
     if(navigator.clipboard&&navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(function(){
-        fmtStatusMsg("Texto formatado copiado (sem a formatação visual — para manter fonte e margens, baixe o DOCX).");
+        fmtStatusMsg("Texto formatado copiado (sem a formatação visual). Para manter fonte e margens, baixe o DOCX.");
       },function(){fmtStatusMsg("Não consegui copiar automaticamente.",true)});
-    }else fmtStatusMsg("Cópia automática indisponível neste navegador — baixe o DOCX ou o Markdown.",true);
+    }else fmtStatusMsg("Este navegador não deixou copiar. Baixe o DOCX ou o Markdown.",true);
   });
   fmtApplyPreset();
 }
@@ -9248,8 +9248,8 @@ function wireFmtInsert(){
     var tex=latexPack().tex;
     if(navigator.clipboard&&navigator.clipboard.writeText)
       navigator.clipboard.writeText(tex).then(function(){fmtStatusMsg("LaTeX copiado. Cole no Overleaf ou no seu editor.")},
-        function(){fmtStatusMsg("Não consegui copiar sozinho — abra “Ver código LaTeX” e copie de lá.",true)});
-    else fmtStatusMsg("Cópia automática indisponível — abra “Ver código LaTeX” e copie de lá.",true);
+        function(){fmtStatusMsg("Não consegui copiar sozinho. Abra “Ver código LaTeX” e copie de lá.",true)});
+    else fmtStatusMsg("Não deu para copiar. Abra “Ver código LaTeX” e copie de lá.",true);
   });
 }
 wireFmtInsert();
@@ -9905,7 +9905,7 @@ function wireLatex(){
       document.body.appendChild(ta);
       ta.select();
       try{document.execCommand("copy");done()}
-      catch(e){setLatexStatus("Não consegui copiar automaticamente — abra o código LaTeX e copie de lá.",true)}
+      catch(e){setLatexStatus("Não consegui copiar automaticamente. Abra o código LaTeX e copie de lá.",true)}
       ta.remove();
     }
     if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -9913,7 +9913,7 @@ function wireLatex(){
     }else fallback();
   }
   $("latexCopy").addEventListener("click",function(){
-    copyText(input.value.trim(),"LaTeX copiado — é só colar onde você precisa.");
+    copyText(input.value.trim(),"LaTeX copiado. É só colar onde você precisa.");
   });
   $("latexCopyDisplay").addEventListener("click",function(){
     var tex=input.value.trim();
@@ -10160,13 +10160,13 @@ function wireTable(){
       var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
       ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
       try{document.execCommand("copy");done()}
-      catch(e){setStatus("Não consegui copiar automaticamente — abra o código gerado e copie de lá.",true)}
+      catch(e){setStatus("Não consegui copiar automaticamente. Abra o código gerado e copie de lá.",true)}
       ta.remove();
     }
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fallback);
     else fallback();
   }
-  $("tableCopyLatex").addEventListener("click",function(){copyText(buildTableLatex(state()),"LaTeX booktabs copiado — é só colar no documento.")});
+  $("tableCopyLatex").addEventListener("click",function(){copyText(buildTableLatex(state()),"LaTeX booktabs copiado. É só colar no documento.")});
   $("tableCopyMd").addEventListener("click",function(){copyText(buildTableMarkdown(state()),"Markdown copiado.")});
   $("tableDownloadTex").addEventListener("click",function(){
     var doc="\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage{booktabs}\n\\begin{document}\n\n"+
