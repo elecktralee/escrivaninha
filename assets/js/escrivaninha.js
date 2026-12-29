@@ -1278,7 +1278,7 @@ var TOOL_CFG={
    title:"Remover páginas",desc:"Informe as páginas para tirar (ex.: 2, 4-6). No DOCX, página é o trecho entre quebras de página. Também dá para remover por parágrafos.",
    dropTitle:"Solte o PDF ou DOCX aqui",dropSub:"um arquivo por vez"},
  edit:{accept:"application/pdf,.pdf",multiple:false,runLabel:"Salvar PDF editado",
-   title:"Editar PDF: texto, imagem e link",desc:"Clique num trecho para editar, escreva e desenhe por cima, troque imagens e crie links. O texto novo cobre o antigo, que pode continuar dentro do arquivo, então não use para esconder dado sensível. PDF escaneado precisa passar pelo OCR antes.",
+   title:"Editar PDF: texto, imagem e link",desc:"Clique em um trecho para editar, escreva e desenhe sobre a página, troque imagens e crie links. O texto novo cobre o antigo, que pode permanecer no arquivo, por isso a ferramenta não serve para ocultar dados sensíveis. PDF escaneado precisa passar pelo OCR antes.",
    dropTitle:"Solte o PDF aqui",dropSub:"a página abre para editar abaixo"},
  pagenum:{accept:"application/pdf,.pdf,.docx",multiple:false,runLabel:"Inserir números",
    title:"Inserir número de página",desc:"No PDF, o número é desenhado em cada página. No DOCX, entra como campo automático no rodapé ou cabeçalho, igual ao Word. Dá para pular a primeira página (capa) e começar de outro número.",
@@ -1316,7 +1316,7 @@ var TOOL_CFG={
  reader:{accept:".pdf,.md,.markdown,.docx,.doc,.css,.svg,.epub,.mobi,.azw3,.azw,.kfx,.azw8,.prc,.djvu,.djv,.fb2,.txt,.rtf,.odt,.pages,.html,.htm,.csv,.xml,.lst,.cbz,.cbr,.cbt,.cb7",
    multiple:false,runLabel:"Baixar texto do livro (.txt)",
    title:"Ler e-book e documento",
-   desc:"Solte o arquivo e leia aqui mesmo, com capítulos, sumário e tamanho de letra ajustável. O botão abaixo baixa o texto do livro. O que cada formato aceita está em “Limites de cada formato”.",
+   desc:"Leitura por capítulos, com sumário e tamanho de letra ajustável. O texto do livro pode ser baixado no botão abaixo, e as restrições estão em “Limites de cada formato”.",
    dropTitle:"Solte o e-book ou documento aqui",
    dropSub:"PDF · MD · DOCX · DOC · CSS · SVG · EPUB · MOBI · AZW3 · DjVu · FB2 · TXT · RTF · ODT · PAGES · HTML · CSV · XML · LST · CBZ · CBR · CBT · CB7"}
 };

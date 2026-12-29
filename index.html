@@ -38,7 +38,7 @@
       <div class="hub">
         <div class="hub-copy">
           <h1>Converter, editar, ler e formatar, sem sair desta mesa.</h1>
-          <p class="lede">Ferramentas para quem estuda e pesquisa. Dá para converter PDF e Word, tirar texto de imagem, juntar e organizar páginas, ler e-books e formatar trabalhos. Seus arquivos não saem do seu aparelho.</p>
+          <p class="lede">Ferramentas de documento para a rotina de estudo e pesquisa, da conversão de PDF e Word à formatação do trabalho final. Tudo é processado no próprio aparelho, sem envio de arquivos para servidor.</p>
         </div>
         <ul class="hub-grid" aria-label="Tópicos">
           <li><a class="hub-card c-doc" href="#converterCard"><span class="hc-ic" aria-hidden="true">PDF</span><strong>Documentos</strong><span>Converter, juntar, dividir, assinar, marca d'água, layout de impressão</span></a></li>
@@ -125,7 +125,7 @@
         <div class="progress" id="progress"><i id="progressBar"></i></div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
         <div class="banner" id="scanBanner">
-          <p><strong>Este PDF parece escaneado.</strong> Quase não tem texto para selecionar. O OCR lê as páginas como imagem e tira o texto delas.</p>
+          <p><strong>Este PDF parece escaneado.</strong> Há pouco ou nenhum texto selecionável nele. O OCR lê as páginas como imagem e extrai o texto.</p>
           <button class="btn primary" id="toOcrBtn">Converter com OCR</button>
         </div>
 
@@ -148,7 +148,7 @@
 
         <div class="images-strip" id="imagesStrip">
           <h3 id="imagesTitle">Imagens extraídas</h3>
-          <p>As imagens ficam separadas do texto, numa pasta <span class="mono">images/</span> dentro do .zip, e o Markdown aponta para elas. Assim o .md continua leve.</p>
+          <p>As imagens ficam na pasta <span class="mono">images/</span> do .zip e o Markdown aponta para elas, o que mantém o .md leve.</p>
           <div class="thumbs" id="thumbs"></div>
         </div>
       </div>
@@ -157,7 +157,7 @@
     <section class="block" id="formulas">
       <div class="sec-head">
         <h2>Editor visual de fórmulas</h2>
-        <p>Escolha um modelo e preencha os campos como escreveria no papel. Não precisa saber LaTeX. O código fica no fim da página, para copiar ou baixar. Sem internet, a prévia mostra o código no lugar da fórmula.</p>
+        <p>Escolha um modelo e preencha os campos como escreveria no papel, já que não é preciso conhecer LaTeX. O código gerado fica ao final, para copiar ou baixar. Sem internet, a prévia exibe o código no lugar da fórmula.</p>
       </div>
 
       <div class="card latex-card">
@@ -188,7 +188,7 @@
           <textarea id="latexInput" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"
             aria-describedby="latexHint"
             placeholder="O código da fórmula aparece aqui."></textarea>
-          <p class="latex-hint" id="latexHint">O que você editar aqui substitui a fórmula. Se mexer de novo nos campos acima, ela volta a ser montada pelo modelo. O .tex baixado já compila sozinho.</p>
+          <p class="latex-hint" id="latexHint">O código editado aqui substitui a fórmula, mas ela volta a ser montada pelo modelo se os campos acima forem alterados. O arquivo .tex já sai pronto para compilar.</p>
         </details>
       </div>
     </section>
@@ -196,7 +196,7 @@
     <section class="block" id="tabelas">
       <div class="sec-head">
         <h2>Gerador visual de tabelas APA/LaTeX</h2>
-        <p>Digite nas células ou cole os dados de uma planilha. A prévia segue a APA 7, com título acima, nota abaixo e sem linhas verticais. O código em LaTeX e em Markdown fica no fim, para copiar ou baixar.</p>
+        <p>Preencha as células ou cole os dados de uma planilha. A prévia segue a APA 7, com título acima, nota abaixo e sem linhas verticais, enquanto o código em LaTeX e em Markdown fica ao final.</p>
       </div>
       <div class="card latex-card table-card">
         <p class="mini-label">Sua tabela</p>
@@ -253,7 +253,7 @@
           <textarea id="tableLatexOut" rows="10" readonly spellcheck="false"></textarea>
           <label class="mini-label" for="tableMdOut">Markdown</label>
           <textarea id="tableMdOut" rows="8" readonly spellcheck="false"></textarea>
-          <p class="latex-hint">No LaTeX, coloque <span class="mono">\usepackage{booktabs}</span> no preâmbulo. O .tex baixado já vem com ele.</p>
+          <p class="latex-hint">A tabela usa o pacote <span class="mono">\usepackage{booktabs}</span>, que precisa estar no preâmbulo e já vem incluído no .tex baixado.</p>
         </details>
       </div>
     </section>
@@ -261,14 +261,14 @@
     <section class="block" id="ferramentas">
       <div class="sec-head">
         <h2>Caixa de ferramentas</h2>
-        <p>Para PDF e Word (.docx), mais o leitor de e-books e documentos. Se o seu arquivo for .doc, salve como .docx antes. Nenhum arquivo é enviado para servidor. Só o código DOI é consultado na internet, quando você pede uma referência.</p>
+        <p>Ferramentas para PDF e Word (.docx), além do leitor de e-books e documentos. Arquivos .doc precisam ser salvos como .docx antes. A única consulta externa é a do código DOI, feita quando uma referência é solicitada.</p>
       </div>
       <div class="tool-search">
         <input type="search" id="toolSearch" placeholder="Buscar ferramenta. Ex.: juntar, assinar, epub, referência, fórmula, tabela…" aria-label="Buscar ferramenta">
         <span id="toolSearchCount"></span>
       </div>
       <div id="toolGrid"></div>
-      <p class="check-note">Confira sempre o resultado antes de enviar para alguém. Livro com DRM e arquivo PAGES com senha não abrem.</p>
+      <p class="check-note">Recomenda-se conferir o resultado antes de enviar o documento. Livros com DRM e arquivos PAGES com senha não são abertos.</p>
 
       <div class="tool-panel" id="toolPanel">
         <h3 id="toolTitle"></h3>
@@ -295,7 +295,7 @@
     <section class="block" id="formatacao">
       <div class="sec-head">
         <h2>Formatar texto e referências</h2>
-        <p>Cole o texto, escolha o <strong>tipo de texto</strong> e o <strong>manual de formatação</strong>, confira na folha ao lado e baixe em DOCX, PDF, Markdown ou HTML. O padrão é <strong>APA 7</strong>. Se for para uma revista, escolha “Revista / manual próprio” e siga as normas do site dela.</p>
+        <p>Cole o texto, escolha o <strong>tipo de texto</strong> e o <strong>manual de formatação</strong>, confira na folha ao lado e baixe em DOCX, PDF, Markdown ou HTML. O padrão é <strong>APA 7</strong>. Para submissão a uma revista, escolha “Revista / manual próprio” e siga as instruções oficiais do periódico.</p>
       </div>
 
       <div class="card fmt-card">
@@ -334,7 +334,7 @@
                     <option value="mla">MLA 9</option>
                   </select></label>
               </div>
-              <p class="tool-status">Veja nas instruções da revista a fonte, as margens, o espaçamento, o limite de palavras e o estilo de referência, e ajuste nos campos abaixo.</p>
+              <p class="tool-status">Consulte nas instruções da revista a fonte, as margens, o espaçamento, o limite de palavras e o estilo de referência, e ajuste os campos abaixo conforme o que for exigido.</p>
             </div>
 
             <h3 class="fmt-h">Página</h3>
@@ -462,7 +462,7 @@
               <button class="btn" id="refFileBtn" type="button">Enviar arquivo com DOIs/referências…</button>
               <input type="file" id="refFileInput" accept=".txt,.md,.markdown,.bib,.ris,.csv,.pdf,.docx" multiple hidden>
             </div>
-            <p class="tool-status">Os dados vêm do Crossref e do DataCite. Quando o DOI não é encontrado, a referência entra como <strong>não verificada</strong>, para você completar. Aceita .txt, .md, .bib, .ris, .csv, PDF e DOCX com DOIs dentro.</p>
+            <p class="tool-status">Os dados são buscados no Crossref e no DataCite. Quando o DOI não é localizado, a referência entra como <strong>não verificada</strong>, para ser completada manualmente. Formatos aceitos: .txt, .md, .bib, .ris, .csv, PDF e DOCX que contenham DOIs.</p>
             <div class="fmt-fields">
               <label>Referências coladas (uma por parágrafo, a ordem é ajustada ao manual)
                 <textarea id="fmtRefsRaw" rows="5" placeholder="Silva, J. A. (2020). Título do artigo. Revista Exemplo, 10(2), 100–120. https://doi.org/10.0000/exemplo"></textarea></label>
@@ -518,7 +518,7 @@
               <button class="btn" id="fmtCopy" type="button">Copiar texto</button>
             </div>
             <h3 class="fmt-h">LaTeX</h3>
-            <p class="latex-hint">Tudo o que está na página sai num documento LaTeX pronto para compilar (pdfLaTeX).</p>
+            <p class="latex-hint">O conteúdo da página é exportado como documento LaTeX, pronto para compilar em pdfLaTeX.</p>
             <div class="tool-actions">
               <button class="btn primary" id="fmtTex" type="button">Baixar LaTeX (.tex)</button>
               <button class="btn" id="fmtTexCopy" type="button">Copiar LaTeX</button>
@@ -544,24 +544,24 @@
     <section class="block" id="como-funciona">
       <div class="sec-head">
         <h2>Como a conversão trabalha</h2>
-        <p>O original fica aberto ao lado do resultado, para você conferir e corrigir antes de baixar.</p>
+        <p>O original permanece aberto ao lado do resultado, o que permite conferir e corrigir o texto antes de baixar.</p>
       </div>
       <div class="flow">
-        <div class="step"><span class="num">1</span><h3>Solte o arquivo</h3><p>PDF na aba de conversão, ou PDF/JPG/PNG na aba OCR. Nada sai do seu aparelho.</p></div>
-        <div class="step"><span class="num">2</span><h3>Confira lado a lado</h3><p>Os títulos, os parágrafos e as colunas já vêm organizados, com as páginas marcadas. Dá para editar o texto antes de baixar.</p></div>
-        <div class="step"><span class="num">3</span><h3>Copie ou baixe</h3><p>Cole o Markdown onde for usar ou baixe o .md. Se tiver imagens, baixe o .zip.</p></div>
+        <div class="step"><span class="num">1</span><h3>Solte o arquivo</h3><p>PDF na aba de conversão, ou PDF, JPG e PNG na aba OCR.</p></div>
+        <div class="step"><span class="num">2</span><h3>Confira lado a lado</h3><p>Títulos, parágrafos e colunas são reorganizados, com marcação de página. O texto pode ser editado ali mesmo.</p></div>
+        <div class="step"><span class="num">3</span><h3>Copie ou baixe</h3><p>O resultado pode ser copiado ou baixado em .md. Quando houver imagens, prefira o .zip.</p></div>
       </div>
     </section>
 
     <section class="block" id="ocr-info">
       <div class="sec-head">
         <h2>OCR: escaneado, foto e print</h2>
-        <p>Na aba OCR, PDF escaneado, JPG e PNG viram texto para copiar ou baixar. Na primeira vez, a página baixa o idioma e demora um pouco mais.</p>
+        <p>A aba OCR extrai o texto de PDF escaneado, JPG e PNG. A primeira leitura demora um pouco mais, já que o modelo do idioma precisa ser baixado.</p>
       </div>
       <div class="spec">
         <div>
-          <p class="sub" style="margin-bottom:14px">Artigo em duas colunas sai na ordem certa, com os parágrafos juntos. Com a <strong>leitura reforçada</strong> ligada, foto e print são lidos duas vezes e fica o melhor resultado. Demora mais, então desligue se estiver com pressa.</p>
-          <p class="sub">Print da tela funciona bem melhor que foto da tela, e recortar só a parte do texto ajuda muito. Confira sempre, porque o OCR erra acento, número e palavra parecida.</p>
+          <p class="sub" style="margin-bottom:14px">Artigos em duas colunas são lidos na ordem correta, com os parágrafos reunidos. A <strong>leitura reforçada</strong>, ligada por padrão, lê fotos e prints mais de uma vez e mantém o resultado mais confiável. O processo fica mais lento e pode ser desligado quando a imagem já for nítida.</p>
+          <p class="sub">Capturas de tela costumam dar resultado melhor do que fotos da tela, sobretudo quando recortadas na área do texto. Vale ressaltar que o OCR erra acentos, números e palavras parecidas, por isso a conferência é necessária.</p>
         </div>
         <table>
           <tr><th scope="col">Item</th><th scope="col">Como fica</th></tr>
@@ -585,43 +585,43 @@
           <tr><td>Documento sensível</td><td>Conversão, edição e leitura no aparelho, sem upload e sem conta.</td></tr>
           <tr><td>Texto para entregar</td><td>Formatação por manual, referência pelo DOI e exportação em DOCX/PDF.</td></tr>
         </table>
-        <p class="sub">As ferramentas da rotina de estudo num lugar só, sem precisar de conta.</p>
+        <p class="sub">As ferramentas de estudo reunidas em um só lugar, sem cadastro.</p>
       </div>
     </section>
 
     <section class="block" id="faq">
       <div class="sec-head">
         <h2>Limites e perguntas</h2>
-        <p>O que cada ferramenta faz e o que ela ainda não faz.</p>
+        <p>O que cada ferramenta faz e quais são os seus limites.</p>
       </div>
       <details class="faq"><summary>O arquivo é enviado para algum servidor?</summary>
-        <p>Não. Tudo roda no seu navegador. A página só baixa da internet o que ela precisa para funcionar, como o idioma do OCR.</p></details>
+        <p>Não. A conversão e o OCR são feitos no navegador. A página baixa da internet apenas os recursos de que precisa para funcionar, como o modelo de idioma do OCR.</p></details>
       <details class="faq"><summary>Funciona com artigo em duas colunas?</summary>
-        <p>Funciona. A coluna da esquerda é lida inteira e depois a da direita, com o título e o resumo antes. Confira no original os trechos que for citar.</p></details>
+        <p>Sim. O título e o resumo são lidos primeiro, depois a coluna da esquerda e, por fim, a da direita. Trechos que serão citados devem ser conferidos no original.</p></details>
       <details class="faq"><summary>E tabelas e fórmulas?</summary>
-        <p>Tabela simples, com as colunas bem separadas, continua tabela. Tabela complexa e fórmula podem sair como texto corrido, então confira os números no original. Para montar ou corrigir uma fórmula, use o <a href="#formulas">editor visual de fórmulas</a>.</p></details>
+        <p>Tabelas simples, com colunas bem separadas, são mantidas como tabela, enquanto as mais complexas e as fórmulas podem sair como texto corrido. Nesses casos, os números devem ser conferidos no original. Para montar ou corrigir uma fórmula, há o <a href="#formulas">editor visual de fórmulas</a>.</p></details>
       <details class="faq"><summary>Por que baixar .zip em vez de só .md?</summary>
-        <p>Porque as imagens ficam em arquivos separados, na pasta <span class="mono">images/</span>. Se baixar só o .md, o texto vem completo, mas as imagens não aparecem.</p></details>
+        <p>Porque as imagens ficam em arquivos separados, na pasta <span class="mono">images/</span>. Quando apenas o .md é baixado, o texto vem completo, mas as imagens não são exibidas.</p></details>
       <details class="faq"><summary>DOCX para Markdown preserva o quê?</summary>
-        <p>Títulos, parágrafos, negrito, itálico, listas, links, tabelas, citações, notas e imagens. Fonte, cor, margens e paginação não vão. Equações, caixas de texto, comentários, cabeçalho, rodapé e células mescladas podem se perder ou sair simplificados, e a página avisa quando isso acontece. Se o arquivo for .doc, salve como .docx antes.</p></details>
+        <p>São preservados títulos, parágrafos, negrito, itálico, listas, links, tabelas, citações, notas e imagens. Fonte, cor, margens e paginação não são levadas para o Markdown. Equações, caixas de texto, comentários, cabeçalhos, rodapés e células mescladas podem se perder ou sair simplificados, o que é informado no painel do original. Arquivos .doc precisam ser salvos como .docx antes.</p></details>
       <details class="faq"><summary>O OCR acerta sempre?</summary>
-        <p>Não. Ele confunde letras parecidas, perde acento e pode trocar números. Para ajudar, fotografe reto, com boa luz e a página inteira no quadro. Se for texto da tela, tire um print em vez de uma foto. Se o resultado sair embaralhado, confira o idioma ou tente “Print / texto espalhado”. A confiança média aparece junto do texto. Abaixo de 78%, confira palavra por palavra.</p></details>
+        <p>Não. O OCR confunde letras parecidas, perde acentos e pode trocar números, sobretudo quando a foto está torta, escura ou borrada. O ideal é fotografar em linha reta, com boa luz e a página inteira no quadro. Se o texto sair fora de ordem, verifique o idioma selecionado ou use a opção “Print / texto espalhado”. A confiança média aparece junto do resultado e, abaixo de 78%, a conferência deve ser feita palavra por palavra.</p></details>
       <details class="faq"><summary>PDF com senha funciona?</summary>
-        <p>Na conversão para Markdown e no OCR, sim. A página pede a senha e não a envia para lugar nenhum. Nas outras ferramentas pode não abrir, então remova a senha antes.</p></details>
+        <p>Na conversão para Markdown e no OCR, sim. A senha é solicitada na hora e usada apenas no navegador. As demais ferramentas podem não abrir o arquivo, por isso convém remover a senha antes.</p></details>
       <details class="faq"><summary>Comprimir sempre diminui o arquivo?</summary>
-        <p>Nem sempre. A leve mantém o texto selecionável, mas pode reduzir pouco. A forte transforma cada página em imagem e funciona bem com PDF escaneado, só que o texto deixa de ser selecionável. Em PDF que já é leve, ela pode até aumentar o tamanho. A página mostra o antes e o depois.</p></details>
+        <p>Nem sempre. A compressão leve mantém o texto selecionável, mas pode reduzir pouco o arquivo. Já a forte transforma cada página em imagem e funciona bem com PDF escaneado, embora o texto deixe de ser selecionável. Em um PDF que já é leve, ela pode até aumentar o tamanho. Os dois valores são exibidos ao final.</p></details>
       <details class="faq"><summary>As ferramentas enviam meu arquivo para algum servidor?</summary>
-        <p>Também não. Só a referência pelo DOI consulta a internet, e o que vai é o código DOI, para buscar autor, título e revista. Arquivo muito grande pode ficar lento no celular.</p></details>
+        <p>Não. A exceção é a referência por DOI, em que apenas o código é consultado no Crossref ou no DataCite para localizar autor, título e revista. Arquivos muito grandes podem ficar lentos no celular, já que dependem da memória do aparelho.</p></details>
       <details class="faq"><summary>Editar texto dentro do PDF apaga o texto antigo de verdade?</summary>
-        <p>Não. O <strong>Editar PDF</strong> cobre o trecho de branco e escreve o novo por cima, numa fonte parecida. O texto antigo pode continuar dentro do arquivo e ser recuperado, e o mesmo vale para imagem trocada ou apagada. <strong>Não use isso para esconder dado sensível.</strong> PDF escaneado precisa passar pelo OCR antes. Os links funcionam normalmente e podem ser criados, editados ou apagados.</p></details>
+        <p>Não. A ferramenta <strong>Editar PDF</strong> cobre o trecho original e escreve o novo por cima, em uma fonte parecida. O texto antigo pode permanecer dentro do arquivo e ser recuperado, o que também vale para imagens trocadas ou apagadas. <strong>Por essa razão, ela não deve ser usada para ocultar dados sensíveis.</strong> PDF escaneado precisa passar antes pelo OCR.</p></details>
       <details class="faq"><summary>Assinar aqui vale como assinatura digital?</summary>
-        <p>Não. É a imagem da sua assinatura sobre a página, como assinar no papel e escanear. Não é certificado digital ICP-Brasil e não impede que o documento seja editado. Pode não ser aceita onde pedem gov.br ou certificado digital, então confira antes o que é exigido.</p></details>
+        <p>Não. Trata-se de uma assinatura visual, equivalente a assinar no papel e digitalizar. Ela não tem certificado ICP-Brasil nem impede a edição do documento. Instituições que exigem gov.br ou certificado digital podem recusá-la, portanto convém verificar a exigência antes.</p></details>
       <details class="faq"><summary>Por que DOCX não divide/remove “página” igual ao PDF?</summary>
-        <p>Porque o DOCX não guarda as páginas. É o Word que divide na hora, conforme a fonte e a margem. Aqui, “página” é o trecho entre duas quebras de página. Se o documento não tiver nenhuma, divida por títulos ou em partes iguais e remova por parágrafos.</p></details>
+        <p>Porque o DOCX não armazena páginas fixas. A divisão é feita pelo Word, conforme a fonte, a margem e a impressora. Aqui, considera-se “página” o trecho entre duas quebras de página e, quando o documento não tem nenhuma, é possível dividir por títulos ou em partes iguais e remover por parágrafos.</p></details>
       <details class="faq"><summary>Formatação: APA 7 é sempre o padrão? E revista específica?</summary>
-        <p>É o padrão, mas dá para trocar. Cada revista tem suas regras, então veja as instruções dela e ajuste em “Revista / manual próprio”. As referências por DOI vêm do Crossref e do DataCite, que também erram. Confira autor, ano e título antes de enviar.</p></details>
+        <p>A APA 7 é o padrão e pode ser alterada. Como cada revista tem as suas próprias normas, é preciso consultar as instruções oficiais e ajustar os campos em “Revista / manual próprio”. As referências por DOI vêm do Crossref e do DataCite, cujos registros também contêm erros. Autor, ano e título devem ser conferidos antes do envio.</p></details>
       <details class="faq"><summary>O leitor abre qualquer e-book? E livro com DRM?</summary>
-        <p>Quase todos: PDF, Word, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML, Markdown, CSV e quadrinhos (CBZ, CBR, CBT e CB7), entre outros. Livro com DRM, como os comprados na Amazon, e livro em KFX não abrem, e a ferramenta não remove a proteção. Nesse caso, leia no aplicativo da loja ou veja se ela oferece uma cópia sem DRM. A lista completa está no leitor, em “Limites de cada formato”.</p></details>
+        <p>O leitor abre PDF, Word, EPUB, MOBI, AZW3, DjVu, FB2, TXT, RTF, ODT, PAGES, HTML, Markdown, CSV e quadrinhos (CBZ, CBR, CBT e CB7), entre outros. Livros com DRM, como boa parte dos vendidos pela Amazon, e arquivos KFX não são abertos, já que a proteção impede a leitura fora do aplicativo da loja e não é removida aqui. A alternativa é ler no próprio aplicativo ou verificar se a loja oferece uma cópia sem DRM. A lista completa está no leitor, em “Limites de cada formato”.</p></details>
 
     </section>
   </div>
@@ -630,7 +630,7 @@
 
 <footer>
   <div class="wrap">
-    <span><strong>Escrivaninha</strong>. Converter, editar, ler e formatar documentos no navegador.</span>
+    <span><strong>Escrivaninha</strong> · Ferramentas para converter, editar, ler e formatar documentos.</span>
     <span>Confira sempre o resultado no documento original antes de enviar.</span>
   </div>
 </footer>
